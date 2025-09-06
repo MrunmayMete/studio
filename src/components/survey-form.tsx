@@ -51,10 +51,10 @@ import { Slider } from './ui/slider';
 const surveySchema = z.object({
   professionalStatus: z.enum(['Student', 'Working Professional', 'Freelancer', 'Other']),
   otherProfessionalStatus: z.string().optional(),
-  goals: z.string().min(10, { message: 'Please describe your learning goal in more detail.' }),
   isPreparingForExam: z.enum(['yes', 'no']),
   examName: z.string().optional(),
   syllabusProficiency: z.record(z.number()).optional(),
+  goals: z.string().min(10, { message: 'Please describe your learning goal in more detail.' }),
   academicBackground: z.string().min(3, { message: 'Please enter your academic background.' }),
   timeAvailability: z.string().nonempty({ message: 'Please select your time availability.' }),
   motivation: z.string().min(10, { message: 'Please describe your motivation.' }),
@@ -83,9 +83,9 @@ type SurveyFormValues = z.infer<typeof surveySchema>;
 
 const steps = [
   { id: 'step1', title: 'Your Role', icon: <Briefcase /> },
-  { id: 'step2', title: 'Your Goal', icon: <Target /> },
-  { id: 'step3', title: 'Exam Preparation', icon: <FileText /> },
-  { id: 'step4', title: 'Rate Your Skills', icon: <ListTodo /> },
+  { id: 'step2', title: 'Exam Preparation', icon: <FileText /> },
+  { id: 'step3', title: 'Rate Your Skills', icon: <ListTodo /> },
+  { id: 'step4', title: 'Your Goal', icon: <Target /> },
   { id: 'step5', title: 'Your Background', icon: <Book /> },
   { id: 'step6', title: 'Motivation', icon: <Sparkles /> },
   { id: 'step7', title: 'Commitment', icon: <Clock /> },
@@ -148,27 +148,21 @@ export function SurveyForm() {
   const nextStep = async () => {
     const allFields: (keyof SurveyFormValues)[][] = [
         ['professionalStatus', 'otherProfessionalStatus'],
-        ['goals'],
         ['isPreparingForExam', 'examName'],
-        ['syllabusProficiency'], // Step 3
-        ['academicBackground'], // Step 4
-        ['motivation'], // Step 5
-        ['timeAvailability'], // Step 6
-        ['competency'], // Step 7
+        ['syllabusProficiency'], 
+        ['goals'],
+        ['academicBackground'], 
+        ['motivation'], 
+        ['timeAvailability'], 
+        ['competency'],
     ];
     
     const fieldsToValidate = allFields[currentStep];
     const isValid = await trigger(fieldsToValidate);
 
     if (isValid) {
-      // AI call after goal step
-      if (currentStep === 1) { 
-        // This logic is for a non-exam path which is not currently used.
-        // It's kept here in case the logic changes.
-      }
-
       // AI call after exam name step
-      if (currentStep === 2 && getValues('isPreparingForExam') === 'yes') {
+      if (currentStep === 1 && getValues('isPreparingForExam') === 'yes') {
         setIsFetching(true);
         try {
           const examName = getValues('examName');
@@ -196,9 +190,9 @@ export function SurveyForm() {
 
       if (currentStep < steps.length - 1) {
         let nextStepIndex = currentStep + 1;
-        // Skip skill rating step (index 3) if not preparing for an exam
-        if (currentStep === 2 && getValues('isPreparingForExam') === 'no') {
-            nextStepIndex = 4; // Skip to "Your Background"
+        // Skip skill rating step (index 2) if not preparing for an exam
+        if (currentStep === 1 && getValues('isPreparingForExam') === 'no') {
+            nextStepIndex = 3; // Skip to "Your Goal"
         }
         setCurrentStep(nextStepIndex);
       }
@@ -207,8 +201,8 @@ export function SurveyForm() {
 
   const prevStep = () => {
     let prevStepIndex = currentStep - 1;
-    if (currentStep === 4 && getValues('isPreparingForExam') === 'no') {
-        prevStepIndex = 2; // Go back to exam question from background
+    if (currentStep === 3 && getValues('isPreparingForExam') === 'no') {
+        prevStepIndex = 1; // Go back to exam question from goal
     }
     setCurrentStep(prevStepIndex);
   }
@@ -275,23 +269,8 @@ export function SurveyForm() {
                      )}
                 </div>
               )}
-                
-              {currentStep === 1 && (
-                <div className="space-y-2">
-                  <Label htmlFor="goals">What is your primary learning goal?</Label>
-                  <Textarea
-                    id="goals"
-                    placeholder="e.g., Become a proficient web developer, Master digital marketing..."
-                    {...register('goals')}
-                    className="min-h-[100px]"
-                  />
-                  {errors.goals && (
-                    <p className="text-sm text-destructive">{errors.goals.message}</p>
-                  )}
-                </div>
-              )}
 
-              {currentStep === 2 && (
+              {currentStep === 1 && (
                  <div className="space-y-4">
                     <Label>Are you preparing for a specific exam?</Label>
                     <RadioGroup
@@ -320,7 +299,7 @@ export function SurveyForm() {
                  </div>
               )}
 
-              {currentStep === 3 && (
+              {currentStep === 2 && (
                 isFetching ? (
                   <div className="flex flex-col items-center justify-center h-full">
                     <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -353,6 +332,21 @@ export function SurveyForm() {
                         ))}
                     </div>
                 )
+              )}
+                
+              {currentStep === 3 && (
+                <div className="space-y-2">
+                  <Label htmlFor="goals">What is your primary learning goal?</Label>
+                  <Textarea
+                    id="goals"
+                    placeholder="e.g., Become a proficient web developer, Master digital marketing..."
+                    {...register('goals')}
+                    className="min-h-[100px]"
+                  />
+                  {errors.goals && (
+                    <p className="text-sm text-destructive">{errors.goals.message}</p>
+                  )}
+                </div>
               )}
 
               {currentStep === 4 && (
