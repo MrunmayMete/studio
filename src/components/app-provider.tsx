@@ -1,23 +1,21 @@
+
 'use client';
 
-import type { User, OnboardingData, Content } from '@/lib/types';
+import type { User, SurveyData, AssessmentResult, ForumPost } from '@/lib/types';
 import { createContext, useState, ReactNode, useEffect } from 'react';
-import { auth, db } from '@/lib/firebase';
-import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import { doc, getDoc, setDoc, collection, onSnapshot, addDoc, query } from 'firebase/firestore';
+import { DUMMY_FORUM_POSTS } from '@/lib/dummy-data';
 
 interface AppContextType {
   user: User | null;
   loading: boolean;
+  login: (user: User) => void;
   logout: () => void;
-  onboardingData: OnboardingData | null;
-  saveOnboardingData: (data: OnboardingData) => void;
-  contentLibrary: Content[];
-  addContent: (content: Omit<Content, 'id'>) => void;
-  recommendedContent: string[];
-  setRecommendedContent: (content: string[]) => void;
-  completedContent: string[];
-  toggleCompleteContent: (contentId: string) => void;
+  surveyData: SurveyData | null;
+  saveSurveyData: (data: SurveyData) => void;
+  assessmentResult: AssessmentResult | null;
+  saveAssessmentResult: (data: AssessmentResult) => void;
+  forumPosts: ForumPost[];
+  setForumPosts: (posts: ForumPost[]) => void;
 }
 
 export const AppContext = createContext<AppContextType | null>(null);
@@ -25,83 +23,42 @@ export const AppContext = createContext<AppContextType | null>(null);
 export function AppProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [onboardingData, setOnboardingData] = useState<OnboardingData | null>(null);
-  const [contentLibrary, setContentLibrary] = useState<Content[]>([]);
-  const [recommendedContent, setRecommendedContent] = useState<string[]>([]);
-  const [completedContent, setCompletedContent] = useState<string[]>([]);
+  const [surveyData, setSurveyData] = useState<SurveyData | null>(null);
+  const [assessmentResult, setAssessmentResult] = useState<AssessmentResult | null>(null);
+  const [forumPosts, setForumPosts] = useState<ForumPost[]>(DUMMY_FORUM_POSTS);
 
   useEffect(() => {
-    const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
-      if (firebaseUser) {
-        const userRef = doc(db, 'users', firebaseUser.uid);
-        const userSnap = await getDoc(userRef);
-        if (userSnap.exists()) {
-          const userData = userSnap.data() as User;
-          setUser({ ...userData, id: firebaseUser.uid });
-          if(userData.onboardingData) {
-            setOnboardingData(userData.onboardingData);
-          } else {
-            setOnboardingData(null);
-          }
-          if (userData.completedContent) {
-            setCompletedContent(userData.completedContent);
-          } else {
-            setCompletedContent([]);
-          }
-        } else {
-            console.warn("User exists in Auth but not in Firestore. This may happen during signup before the user doc is created.");
-            setUser(null);
-        }
-      } else {
-        setUser(null);
+    // Mock loading and session check
+    try {
+      const storedUser = localStorage.getItem('skill-surge-user');
+      if (storedUser) {
+        setUser(JSON.parse(storedUser));
       }
-      setLoading(false);
-    });
-
-    const q = query(collection(db, 'content'));
-    const unsubscribeContent = onSnapshot(q, (querySnapshot) => {
-      const content: Content[] = [];
-      querySnapshot.forEach((doc) => {
-        content.push({ id: doc.id, ...doc.data() } as Content);
-      });
-      setContentLibrary(content);
-    });
-
-    return () => {
-        unsubscribeAuth();
-        unsubscribeContent();
-    };
+    } catch (error) {
+        console.error("Could not parse user from localStorage", error);
+        localStorage.removeItem('skill-surge-user');
+    }
+    setLoading(false);
   }, []);
 
+  const login = (userData: User) => {
+    setUser(userData);
+    localStorage.setItem('skill-surge-user', JSON.stringify(userData));
+  };
+
   const logout = () => {
-    auth.signOut();
     setUser(null);
-    setOnboardingData(null);
-    setCompletedContent([]);
+    setSurveyData(null);
+    setAssessmentResult(null);
+    localStorage.removeItem('skill-surge-user');
   };
 
-  const saveOnboardingData = async (data: OnboardingData) => {
-    if (user) {
-        setOnboardingData(data);
-        const userRef = doc(db, 'users', user.id!);
-        await setDoc(userRef, { onboardingData: data }, { merge: true });
-    }
+  const saveSurveyData = (data: SurveyData) => {
+    setSurveyData(data);
   };
 
-  const addContent = async (content: Omit<Content, 'id'>) => {
-    await addDoc(collection(db, 'content'), content);
-  };
-  
-  const toggleCompleteContent = async (contentId: string) => {
-      if(user) {
-        const newCompleted = completedContent.includes(contentId)
-            ? completedContent.filter(id => id !== contentId)
-            : [...completedContent, contentId];
-        
-        setCompletedContent(newCompleted);
-        const userRef = doc(db, 'users', user.id!);
-        await setDoc(userRef, { completedContent: newCompleted }, { merge: true });
-    }
+  const saveAssessmentResult = (result: AssessmentResult) => {
+    setAssessmentResult(result);
   };
 
   return (
@@ -109,15 +66,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         loading,
+        login,
         logout,
-        onboardingData,
-        saveOnboardingData,
-        contentLibrary,
-        addContent,
-        recommendedContent,
-        setRecommendedContent,
-        completedContent,
-        toggleCompleteContent,
+        surveyData,
+        saveSurveyData,
+        assessmentResult,
+        saveAssessmentResult,
+        forumPosts,
+        setForumPosts,
       }}
     >
       {children}

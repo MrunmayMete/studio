@@ -1,31 +1,41 @@
+
 export interface User {
-  id?: string;
+  id: string;
   name: string;
   email: string;
   avatar?: string;
-  role: 'learner' | 'admin';
-  age?: number;
-  jobProfile?: string;
-  onboardingData?: OnboardingData;
-  completedContent?: string[];
+  password?: string; // Only for dummy data purposes
 }
 
-export interface OnboardingData {
-  vocationalDomain: string;
-  goals: string;
-  learningStyle: string;
-  timeAvailability: string;
+export interface SurveyData {
+  domain: string;
   academicBackground: string;
-  latestQualification: string;
+  goals: 'exam' | 'job' | 'personal';
+  role: 'k12' | 'highered' | 'vocational' | 'workforce';
+  timeAvailability: string;
   motivation: string;
-  skillLevels?: Record<string, number>;
+  obstacles: string;
+  competency: 'Beginner' | 'Intermediate' | 'Expert';
+}
+
+export interface AssessmentResult {
+    score: number;
+    inferredCompetence: 'Beginner' | 'Intermediate' | 'Expert';
 }
 
 export interface Content {
   id: string;
+  type: 'video' | 'quiz' | 'blog' | 'flashcard';
   title: string;
   description: string;
-  type: 'video' | 'article' | 'quiz';
-  duration: number; // in minutes
-  questions?: { question: string; options: string[]; answer: string }[];
+  level: 'Beginner' | 'Intermediate' | 'Expert';
+  url?: string; // for videos/blogs
+}
+
+export interface ForumPost {
+    id: string;
+    user: string;
+    avatar: string;
+    content: string;
+    comments: { user: string; text: string }[];
 }

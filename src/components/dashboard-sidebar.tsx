@@ -1,8 +1,9 @@
+
 'use client';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BrainCircuit, Users, LayoutDashboard, Settings, BookOpen } from 'lucide-react';
+import { BrainCircuit, MessageSquare, LayoutDashboard, Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Tooltip,
@@ -10,21 +11,15 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { useAppContext } from '@/lib/hooks';
-
 
 export function DashboardSidebar() {
   const pathname = usePathname();
-  const { user } = useAppContext();
 
   const navItems = [
-    { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, role: ['learner', 'admin'] },
-    { href: '/dashboard/community', label: 'Community', icon: Users, role: ['learner'] },
-    { href: '/dashboard/admin', label: 'Content Admin', icon: BookOpen, role: ['admin'] },
-    { href: '/dashboard/settings', label: 'Settings', icon: Settings, role: ['learner', 'admin'] },
+    { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { href: '/forum', label: 'Forum', icon: MessageSquare },
+    { href: '/settings', label: 'Settings', icon: Settings },
   ];
-
-  const filteredNavItems = navItems.filter(item => user?.role && item.role.includes(user.role));
 
   return (
     <aside className="hidden w-64 flex-col border-r bg-card p-4 sm:flex">
@@ -35,7 +30,7 @@ export function DashboardSidebar() {
 
       <nav className="flex-1 space-y-2">
         <TooltipProvider>
-            {filteredNavItems.map((item) => {
+            {navItems.map((item) => {
                  const isActive = pathname === item.href;
                  return (
                     <Tooltip key={item.href}>

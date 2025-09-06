@@ -1,62 +1,20 @@
+
 'use client';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
 import { useAppContext } from '@/lib/hooks';
 import { ContentCard } from '@/components/content-card';
-import { useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { ArrowRight } from 'lucide-react';
-
-const competencyData = [
-  { skill: 'React Basics', level: 60, fill: "var(--color-react)" },
-  { skill: 'State Mgmt', level: 45, fill: "var(--color-state)" },
-  { skill: 'Styling', level: 75, fill: "var(--color-styling)" },
-  { skill: 'SEO', level: 20, fill: "var(--color-seo)" },
-  { skill: 'Marketing', level: 35, fill: "var(--color-marketing)" },
-];
-
-const chartConfig = {
-  level: {
-    label: "Competency Level",
-  },
-  react: {
-    label: "React",
-    color: "hsl(var(--chart-1))",
-  },
-  state: {
-    label: "State",
-    color: "hsl(var(--chart-2))",
-  },
-  styling: {
-    label: "Styling",
-    color: "hsl(var(--chart-3))",
-  },
-  seo: {
-    label: "SEO",
-    color: "hsl(var(--chart-4))",
-  },
-  marketing: {
-    label: "Marketing",
-    color: "hsl(var(--chart-5))",
-  },
-}
+import { ArrowRight, BadgeCheck, Clock, Star } from 'lucide-react';
+import { DUMMY_CONTENT_LIBRARY } from '@/lib/dummy-data';
 
 export default function DashboardPage() {
-  const { user, onboardingData, contentLibrary, recommendedContent, setRecommendedContent, completedContent } = useAppContext();
+  const { user, surveyData, assessmentResult } = useAppContext();
   
-  useEffect(() => {
-    // If there's no AI recommendations, populate with some from the library
-    if (recommendedContent.length === 0 && contentLibrary.length > 0) {
-      const defaultRecommendations = contentLibrary.slice(0, 3).map(c => c.title);
-      setRecommendedContent(defaultRecommendations);
-    }
-  }, [recommendedContent, contentLibrary, setRecommendedContent]);
-  
-  const recommendedCourses = contentLibrary.filter(course => recommendedContent.includes(course.title));
-  const completionPercentage = contentLibrary.length > 0 ? (completedContent.length / contentLibrary.length) * 100 : 0;
+  // Simplified recommendation logic
+  const competence = assessmentResult?.inferredCompetence || surveyData?.competency || 'Beginner';
+  const recommendedContent = DUMMY_CONTENT_LIBRARY.filter(content => content.level === competence);
 
   return (
     <div className="container mx-auto space-y-8">
@@ -67,57 +25,58 @@ export default function DashboardPage() {
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         <Card>
-          <CardHeader>
-            <CardTitle>Overall Progress</CardTitle>
-            <CardDescription>You've completed {completedContent.length} of {contentLibrary.length} modules.</CardDescription>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">Overall Progress</CardTitle>
+            <BadgeCheck className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <Progress value={completionPercentage} className="h-4" />
-            <p className="mt-2 text-right text-sm font-medium">{Math.round(completionPercentage)}%</p>
+            <div className="text-2xl font-bold">65%</div>
+            <p className="text-xs text-muted-foreground">+20% from last week</p>
+            <Progress value={65} className="mt-4 h-2" />
           </CardContent>
         </Card>
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Competency Map</CardTitle>
-            <CardDescription>Your estimated skill levels based on completed modules.</CardDescription>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">Study Time</CardTitle>
+            <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <ChartContainer config={chartConfig} className="h-40 w-full">
-              <BarChart data={competencyData} layout="vertical" margin={{ left: 10, right: 10 }}>
-                <CartesianGrid horizontal={false} />
-                <YAxis dataKey="skill" type="category" tickLine={false} axisLine={false} tickMargin={10} width={80}/>
-                <XAxis dataKey="level" type="number" hide />
-                <ChartTooltip
-                    cursor={false}
-                    content={<ChartTooltipContent indicator="line" />}
-                />
-                <Bar dataKey="level" radius={5} />
-              </BarChart>
-            </ChartContainer>
+            <div className="text-2xl font-bold">2 hrs</div>
+            <p className="text-xs text-muted-foreground">this week</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">Streaks & Badges</CardTitle>
+            <Star className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">5 day streak</div>
+            <p className="text-xs text-muted-foreground">3 badges earned</p>
           </CardContent>
         </Card>
       </div>
 
       <div>
         <div className="flex justify-between items-center mb-4">
-          <h3 className="text-2xl font-bold">Next Recommended Steps</h3>
+          <h3 className="text-2xl font-bold">Recommended For You</h3>
           <Button variant="link" asChild>
             <Link href="#">See all <ArrowRight className="ml-2 h-4 w-4"/></Link>
           </Button>
         </div>
         
-        {recommendedCourses.length > 0 ? (
+        {recommendedContent.length > 0 ? (
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {recommendedCourses.map((content) => (
+                {recommendedContent.slice(0, 3).map((content) => (
                     <ContentCard key={content.id} content={content} />
                 ))}
             </div>
         ) : (
             <Card className="flex flex-col items-center justify-center p-8 text-center">
                  <CardTitle>No recommendations yet!</CardTitle>
-                 <CardDescription className="mt-2">Complete your onboarding survey to get personalized content.</CardDescription>
+                 <CardDescription className="mt-2">Complete your survey and assessment to get personalized content.</CardDescription>
                  <Button asChild className="mt-4">
-                    <Link href="/onboarding">Start Onboarding</Link>
+                    <Link href="/survey">Start Survey</Link>
                  </Button>
             </Card>
         )}

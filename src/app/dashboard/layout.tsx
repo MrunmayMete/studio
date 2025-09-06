@@ -1,3 +1,4 @@
+
 'use client'
 
 import { DashboardSidebar } from "@/components/dashboard-sidebar";
@@ -25,8 +26,8 @@ export default function DashboardLayout({
     if (loading || !user) {
         return (
              <div className="flex h-screen w-screen items-center justify-center bg-background p-4">
-                <div className="flex items-start space-x-4">
-                    <Skeleton className="h-screen w-64 rounded-lg" />
+                <div className="flex items-start space-x-4 w-full">
+                    <Skeleton className="hidden sm:block h-screen w-64 rounded-lg" />
                     <div className="flex-1 space-y-4">
                          <Skeleton className="h-16 w-full" />
                          <Skeleton className="h-96 w-full" />

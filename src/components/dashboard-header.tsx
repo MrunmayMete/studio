@@ -1,3 +1,4 @@
+
 'use client'
 
 import {
@@ -11,7 +12,7 @@ import {
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Bell, BrainCircuit, Home, Menu, Users, BookOpen } from 'lucide-react';
+import { Bell, BrainCircuit, Home, Menu, Users, MessageSquare } from 'lucide-react';
 import { useAppContext } from '@/lib/hooks';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -26,13 +27,9 @@ export function DashboardHeader() {
   }
 
   const navItems = [
-    { href: '/dashboard', label: 'Dashboard', icon: Home, role: ['learner', 'admin'] },
-    { href: '/dashboard/community', label: 'Community', icon: Users, role: ['learner'] },
-    { href: '/dashboard/admin', label: 'Content Admin', icon: BookOpen, role: ['admin'] },
+    { href: '/dashboard', label: 'Dashboard', icon: Home },
+    { href: '/forum', label: 'Forum', icon: MessageSquare },
   ];
-
-  const filteredNavItems = navItems.filter(item => user?.role && item.role.includes(user.role));
-
 
   return (
     <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-card px-4 sm:px-6">
@@ -53,7 +50,7 @@ export function DashboardHeader() {
                   <BrainCircuit className="h-5 w-5 transition-all group-hover:scale-110" />
                   <span className="sr-only">SkillSurge</span>
                 </Link>
-                {filteredNavItems.map((item) => (
+                {navItems.map((item) => (
                     <Link
                         key={item.href}
                         href={item.href}
