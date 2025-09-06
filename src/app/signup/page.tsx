@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useAppContext } from '@/lib/hooks';
 import { BrainCircuit } from 'lucide-react';
 import Link from 'next/link';
@@ -18,7 +17,6 @@ export default function SignupPage() {
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [role, setRole] = useState<User['role']>('learner');
     const [age, setAge] = useState<number | undefined>();
     const [jobProfile, setJobProfile] = useState('');
 
@@ -27,13 +25,10 @@ export default function SignupPage() {
         event.preventDefault();
 
         // Mock signup and login
+        const role: User['role'] = 'learner';
         login({ name, email, role, age, jobProfile });
         
-        if (role === 'learner') {
-            router.push('/onboarding');
-        } else {
-            router.push('/dashboard/admin');
-        }
+        router.push('/onboarding');
     };
 
   return (
@@ -50,26 +45,13 @@ export default function SignupPage() {
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-                <Label>I want to sign up as a...</Label>
-                <RadioGroup defaultValue="learner" name="role" className="grid grid-cols-2 gap-4" onValueChange={(value: User['role']) => setRole(value)}>
-                    <div>
-                        <RadioGroupItem value="learner" id="learner" className="peer sr-only" />
-                        <Label htmlFor="learner" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">Learner</Label>
-                    </div>
-                     <div>
-                        <RadioGroupItem value="admin" id="admin" className="peer sr-only" />
-                        <Label htmlFor="admin" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">Admin</Label>
-                    </div>
-                </RadioGroup>
-            </div>
-            <div className="space-y-2">
               <Label htmlFor="name">Full Name</Label>
               <Input id="name" name="name" type="text" placeholder="Alex Learner" required value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                     <Label htmlFor="age">Age</Label>
-                    <Input id="age" name="age" type="number" placeholder="25" value={age} onChange={(e) => setAge(parseInt(e.target.value))} />
+                    <Input id="age" name="age" type="number" placeholder="25" value={age === undefined ? '' : age} onChange={(e) => setAge(e.target.value ? parseInt(e.target.value) : undefined)} />
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="jobProfile">Job Profile</Label>
