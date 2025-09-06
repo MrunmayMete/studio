@@ -67,7 +67,7 @@ const steps = [
   { id: 'step2', title: 'Your Goal', icon: <Target /> },
   { id: 'step3', title: 'Your Background', icon: <Book /> },
   { id: 'step4', title: 'Motivation', icon: <Sparkles /> },
-  { id: 'step5', title: 'Commitment', icon: <Clock /> },
+  { id: 'step5', 'title': 'Commitment', icon: <Clock /> },
   { id: 'step6', title: 'Skill Level', icon: <GraduationCap /> },
 ];
 
@@ -156,7 +156,13 @@ export function SurveyForm() {
                 <div className="space-y-4">
                     <Label>Which of the following best describes you?</Label>
                      <RadioGroup
-                        onValueChange={(v) => setValue('professionalStatus', v as any, { shouldValidate: true })}
+                        onValueChange={(v) => {
+                           const status = v as any;
+                           setValue('professionalStatus', status, { shouldValidate: true });
+                           if (status !== 'Other') {
+                               setValue('otherProfessionalStatus', undefined);
+                           }
+                        }}
                         defaultValue={watch('professionalStatus')}
                         className="grid grid-cols-2 gap-4"
                      >
