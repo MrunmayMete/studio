@@ -20,7 +20,7 @@ import { ContentCard } from '@/components/content-card';
 
 
 export default function DashboardPage() {
-  const { user, surveyData, assessmentResult } = useAppContext();
+  const { user, surveyData, assessmentResult, contentLibrary } = useAppContext();
   const [summaries, setSummaries] = useState<SummarizeWeakTopicsOutput | null>(null);
   const [learningPath, setLearningPath] = useState<GenerateLearningPathOutput | null>(null);
   const [recommendations, setRecommendations] = useState<TargetedRecommendationsOutput | null>(null);
@@ -164,7 +164,7 @@ export default function DashboardPage() {
                                 <CardContent>
                                     <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                                         {recommendations.recommendations.map(rec => {
-                                            const content = useAppContext().contentLibrary.find(c => c.id === rec.id);
+                                            const content = contentLibrary.find(c => c.id === rec.id);
                                             return content ? <ContentCard key={content.id} content={content} /> : null;
                                         })}
                                     </div>
@@ -228,5 +228,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-
-    
