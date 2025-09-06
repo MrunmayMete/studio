@@ -70,7 +70,7 @@ const summarizePrompt = ai.definePrompt({
   name: 'summarizeWikipediaPrompt',
   tools: [searchWikipedia],
   input: { schema: z.object({ topic: z.string() }) },
-  output: { schema: z.string() },
+  output: { schema: z.string().nullable() },
   prompt: `A user is struggling with the topic: "{{{topic}}}". Your task is to provide a detailed, easy-to-understand summary to help them learn.
 
   1. Use the searchWikipedia tool to find information about the core subject of the topic.
