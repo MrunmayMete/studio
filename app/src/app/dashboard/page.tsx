@@ -1,6 +1,5 @@
 
 'use client';
-
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppContext } from '@/lib/hooks';
@@ -8,21 +7,21 @@ import { Loader2 } from 'lucide-react';
 
 export default function DashboardRedirect() {
   const router = useRouter();
-  const { user, surveyData, assessmentResult, loading } = useAppContext();
+  const { user, loading, surveyData, assessmentResult } = useAppContext();
 
   useEffect(() => {
-    // We don't want to redirect until the initial loading of context data is complete.
+    // Don't do anything until the initial loading of user data is complete.
     if (loading) {
       return;
     }
 
-    // If there's no user, redirect to login.
+    // If there's no user, they shouldn't be here. Send to login.
     if (!user) {
       router.replace('/login');
       return;
     }
 
-    // If the user is logged in, check their progress.
+    // Now, direct the user based on their progress.
     if (!surveyData) {
       router.replace('/survey');
     } else if (!assessmentResult) {
@@ -30,9 +29,9 @@ export default function DashboardRedirect() {
     } else {
       router.replace('/dashboard/my-learning');
     }
-  }, [user, surveyData, assessmentResult, loading, router]);
+  }, [user, loading, surveyData, assessmentResult, router]);
 
-  // Show a loader while the redirect is being processed.
+  // Display a loading spinner while determining the correct route.
   return (
     <div className="flex h-full w-full items-center justify-center">
       <Loader2 className="h-8 w-8 animate-spin text-primary" />
