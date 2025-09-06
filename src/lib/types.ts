@@ -12,14 +12,10 @@ export interface SurveyData {
   professionalStatus: ProfessionalStatus;
   otherProfessionalStatus?: string;
   goals: string;
-  isPreparingForExam: 'yes' | 'no';
-  examName?: string;
-  syllabusProficiency?: Record<string, number>;
   academicBackground: string;
   timeAvailability: string;
   motivation: string;
   competency: 'Beginner' | 'Intermediate' | 'Expert';
-  skills?: string[];
 }
 
 export interface AssessmentResult {
