@@ -1,12 +1,9 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
-import {
-  generateDynamicRecommendations,
-  type GenerateDynamicRecommendationsOutput,
-} from '@/ai/flows/generate-dynamic-recommendations-flow';
 import { useAppContext } from '@/lib/hooks';
-import { Loader2, Video, FileText } from 'lucide-react';
+import { Loader2, BookOpen } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -16,43 +13,37 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-
-type Recommendation =
-  GenerateDynamicRecommendationsOutput['videos'][0];
-
-const RecommendationCard = ({ item }: { item: Recommendation }) => (
-  <Card className="flex flex-col">
-    <CardHeader>
-      <CardTitle className="text-lg">{item.title}</CardTitle>
-      <CardDescription>{item.description}</CardDescription>
-    </CardHeader>
-    <CardContent className="flex-grow">
-      <Button asChild variant="outline" className="w-full">
-        <a href={item.url} target="_blank" rel="noopener noreferrer">
-          Go to Resource
-        </a>
-      </Button>
-    </CardContent>
-  </Card>
-);
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+import {
+  summarizeWeakTopics,
+  type SummarizeWeakTopicsOutput,
+} from '@/ai/flows/summarize-weak-topics-flow';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Info } from 'lucide-react';
 
 export default function MyLearningPage() {
-  const { surveyData, user } = useAppContext();
-  const [recommendations, setRecommendations] =
-    useState<GenerateDynamicRecommendationsOutput | null>(null);
+  const { surveyData, user, assessmentResult } = useAppContext();
+  const [summaries, setSummaries] = useState<
+    SummarizeWeakTopicsOutput['summaries'] | null
+  >(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const fetchRecommendations = async () => {
-      if (surveyData?.goals) {
+    const fetchSummaries = async () => {
+      if (assessmentResult?.weakTopics && assessmentResult.weakTopics.length > 0) {
         setIsLoading(true);
         try {
-          const result = await generateDynamicRecommendations({
-            goal: surveyData.goals,
+          const result = await summarizeWeakTopics({
+            weakTopics: assessmentResult.weakTopics,
           });
-          setRecommendations(result);
+          setSummaries(result.summaries);
         } catch (error) {
-          console.error('Failed to fetch dynamic recommendations:', error);
+          console.error('Failed to fetch summaries:', error);
         } finally {
           setIsLoading(false);
         }
@@ -61,22 +52,30 @@ export default function MyLearningPage() {
       }
     };
 
-    fetchRecommendations();
-  }, [surveyData?.goals]);
+    if (user && assessmentResult) {
+        fetchSummaries();
+    } else {
+        setIsLoading(false);
+    }
+  }, [user, assessmentResult]);
 
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center space-y-4 p-8">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
         <p className="text-muted-foreground">
-          Generating your personalized learning materials...
+          Generating personalized learning materials for your weak topics...
         </p>
       </div>
     );
   }
 
-  if (!surveyData?.goals) {
-    return (
+  if (!user) {
+      return null;
+  }
+  
+  if (!surveyData) {
+     return (
       <Card className="flex flex-col items-center justify-center p-8 text-center">
         <CardTitle>Welcome, {user?.name}!</CardTitle>
         <CardDescription className="mt-2">
@@ -88,53 +87,66 @@ export default function MyLearningPage() {
       </Card>
     );
   }
+  
+  if (!assessmentResult) {
+      return (
+         <Card className="flex flex-col items-center justify-center p-8 text-center">
+            <CardTitle>Ready for your assessment?</CardTitle>
+            <CardDescription className="mt-2">
+              Take a quick diagnostic assessment to identify your strengths and weaknesses.
+            </CardDescription>
+            <Button asChild className="mt-4">
+              <Link href="/assessment">Start Assessment</Link>
+            </Button>
+          </Card>
+      )
+  }
 
   return (
     <div className="container mx-auto space-y-8">
       <div>
         <h2 className="text-3xl font-bold tracking-tight">
-          My Learning for: {surveyData.goals}
+          Personalized Learning Plan
         </h2>
         <p className="text-muted-foreground">
-          AI-generated recommendations to help you achieve your goal.
+          Here are some resources to help you improve on your identified weak points.
         </p>
       </div>
 
-      {recommendations ? (
-        <div className="space-y-8">
-          <section>
-            <h3 className="mb-4 flex items-center gap-2 text-2xl font-bold">
-              <Video className="h-6 w-6 text-primary" />
-              Video Recommendations
-            </h3>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {recommendations.videos.map((item) => (
-                <RecommendationCard key={item.url} item={item} />
-              ))}
-            </div>
-          </section>
-
-          <section>
-            <h3 className="mb-4 flex items-center gap-2 text-2xl font-bold">
-              <FileText className="h-6 w-6 text-primary" />
-              Article Recommendations
-            </h3>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {recommendations.articles.map((item) => (
-                <RecommendationCard key={item.url} item={item} />
-              ))}
-            </div>
-          </section>
-        </div>
-      ) : (
-        <Card className="flex flex-col items-center justify-center p-8 text-center">
-          <CardTitle>Could not generate recommendations.</CardTitle>
-          <CardDescription className="mt-2">
-            There was an issue generating content for your goal. Please try
-            refreshing the page.
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <BookOpen className="text-primary" />
+            Topic Summaries
+          </CardTitle>
+          <CardDescription>
+            We've generated detailed summaries from Wikipedia for the topics you
+            struggled with in the assessment.
           </CardDescription>
-        </Card>
-      )}
+        </CardHeader>
+        <CardContent>
+          {summaries && summaries.length > 0 ? (
+            <Accordion type="single" collapsible className="w-full">
+              {summaries.map((item, index) => (
+                <AccordionItem value={`item-${index}`} key={index}>
+                  <AccordionTrigger>{item.topic}</AccordionTrigger>
+                  <AccordionContent className="prose prose-sm max-w-none text-muted-foreground">
+                    {item.summary}
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          ) : (
+            <Alert>
+              <Info className="h-4 w-4" />
+              <AlertTitle>All Clear!</AlertTitle>
+              <AlertDescription>
+                You did great on the assessment! We didn't identify any specific weak topics to summarize. Feel free to explore other content or retake the assessment later.
+              </AlertDescription>
+            </Alert>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
