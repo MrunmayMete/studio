@@ -6,15 +6,43 @@ import { useAppContext } from '@/lib/hooks';
 import { ContentCard } from '@/components/content-card';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, BadgeCheck, Clock, Star } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Clock, Loader2, Star } from 'lucide-react';
 import { DUMMY_CONTENT_LIBRARY } from '@/lib/dummy-data';
+import { useEffect, useState } from 'react';
+import type { Content } from '@/lib/types';
+import { getTargetedRecommendations } from '@/ai/flows/targeted-recommendations-flow';
 
 export default function DashboardPage() {
   const { user, surveyData, assessmentResult } = useAppContext();
-  
-  // Simplified recommendation logic
-  const competence = assessmentResult?.inferredCompetence || surveyData?.competency || 'Beginner';
-  const recommendedContent = DUMMY_CONTENT_LIBRARY.filter(content => content.level === competence);
+  const [recommendedContent, setRecommendedContent] = useState<Content[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchRecommendations = async () => {
+      setIsLoading(true);
+      if (assessmentResult?.weakTopics && assessmentResult.weakTopics.length > 0) {
+        try {
+          const result = await getTargetedRecommendations({ weakTopics: assessmentResult.weakTopics });
+          const recommendedIds = result.recommendations.map(r => r.id);
+          const content = DUMMY_CONTENT_LIBRARY.filter(c => recommendedIds.includes(c.id));
+          setRecommendedContent(content);
+        } catch (error) {
+          console.error("Failed to fetch targeted recommendations:", error);
+          // Fallback to simpler logic
+          const competence = assessmentResult?.inferredCompetence || surveyData?.competency || 'Beginner';
+          setRecommendedContent(DUMMY_CONTENT_LIBRARY.filter(content => content.level === competence).slice(0, 3));
+        }
+      } else {
+        // Fallback for users without assessment results or weak topics
+        const competence = surveyData?.competency || 'Beginner';
+        setRecommendedContent(DUMMY_CONTENT_LIBRARY.filter(content => content.level === competence).slice(0, 3));
+      }
+      setIsLoading(false);
+    };
+
+    fetchRecommendations();
+  }, [assessmentResult, surveyData]);
+
 
   return (
     <div className="container mx-auto space-y-8">
@@ -65,9 +93,13 @@ export default function DashboardPage() {
           </Button>
         </div>
         
-        {recommendedContent.length > 0 ? (
+        {isLoading ? (
+           <div className="flex items-center justify-center p-8">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+           </div>
+        ) : recommendedContent.length > 0 ? (
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {recommendedContent.slice(0, 3).map((content) => (
+                {recommendedContent.map((content) => (
                     <ContentCard key={content.id} content={content} />
                 ))}
             </div>

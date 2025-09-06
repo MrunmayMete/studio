@@ -18,6 +18,7 @@ export interface SurveyData {
 export interface AssessmentResult {
     score: number;
     inferredCompetence: 'Beginner' | 'Intermediate' | 'Expert';
+    weakTopics?: string[];
 }
 
 export interface Content {

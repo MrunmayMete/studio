@@ -74,9 +74,13 @@ export default function AssessmentPage() {
 
   const handleSubmit = () => {
     let correctAnswers = 0;
+    const incorrectTopics: string[] = [];
     questions.forEach((q) => {
       if (answers[q.id] === q.correctAnswer) {
         correctAnswers++;
+      } else {
+        // The question text itself can serve as the "weak topic"
+        incorrectTopics.push(q.question);
       }
     });
     const finalScore = (correctAnswers / questions.length) * 100;
@@ -86,6 +90,7 @@ export default function AssessmentPage() {
       score: finalScore,
       inferredCompetence:
         finalScore > 70 ? 'Expert' : finalScore > 40 ? 'Intermediate' : 'Beginner',
+      weakTopics: incorrectTopics,
     };
     saveAssessmentResult(result);
     setSubmitted(true);
