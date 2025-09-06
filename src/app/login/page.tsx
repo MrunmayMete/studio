@@ -19,12 +19,11 @@ export default function LoginPage() {
   const [password, setPassword] = useState('password');
   const [role, setRole] = useState<User['role']>('learner');
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    
-    login({ name: email.split('@')[0], email, role });
-    
-    if (role === 'admin') {
+  const handleLogin = (userRole: User['role']) => {
+    const userEmail = userRole === 'admin' ? 'admin@example.com' : 'learner@example.com';
+    login({ name: userEmail.split('@')[0], email: userEmail, role: userRole });
+
+    if (userRole === 'admin') {
       router.push('/dashboard/admin');
       return;
     }
@@ -35,6 +34,16 @@ export default function LoginPage() {
     } else {
       router.push('/dashboard');
     }
+  }
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    handleLogin(role);
+  };
+
+  const handleGoogleSignIn = () => {
+    // Mock Google Sign-In
+    handleLogin('learner');
   };
 
   return (
@@ -82,7 +91,7 @@ export default function LoginPage() {
                 <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
               </div>
             </div>
-             <Button variant="outline" className="w-full" type="button">
+             <Button variant="outline" className="w-full" type="button" onClick={handleGoogleSignIn}>
                 <svg className="mr-2 h-4 w-4" aria-hidden="true" focusable="false" data-prefix="fab" data-icon="google" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 488 512"><path fill="currentColor" d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 126 23.4 172.9 61.9l-76.2 64.5C308.6 102.3 282.7 92 248 92c-71 0-129.5 58.5-129.5 130.3s58.5 130.3 129.5 130.3c52.4 0 96.5-31.7 115.7-75.3H248v-91.8h239.9c1.5 12.8 2.1 26.6 2.1 40.8z"></path></svg>
                 Google Sign-In
             </Button>
