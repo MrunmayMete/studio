@@ -8,3 +8,4 @@ import '@/ai/flows/generate-assessment-flow.ts';
 import '@/ai/flows/targeted-recommendations-flow.ts';
 import '@/ai/flows/youtube-fallback-flow.ts';
 import '@/ai/flows/generate-educational-content-flow.ts';
+import '@/ai/flows/summarize-weak-topics-flow.ts';
