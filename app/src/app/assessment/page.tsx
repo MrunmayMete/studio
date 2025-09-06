@@ -285,7 +285,7 @@ export default function AssessmentPage() {
           <CardDescription>
             {submitted && !showAnswers ? "Here are your results!" :
              showAnswers ? "Review your answers below. Correct answers are highlighted in green." : 
-             `Let's find out your current skill level for ${surveyData?.goals}.`}
+             `Let's find out your current skill level for ${surveyData?.goals || 'your goals'}.`}
           </CardDescription>
         </CardHeader>
         <CardContent>

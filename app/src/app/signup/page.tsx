@@ -8,15 +8,22 @@ import { Label } from '@/components/ui/label';
 import { BrainCircuit } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useState, useEffect } from 'react';
 import { useAppContext } from '@/lib/hooks';
+import { Loader2 } from 'lucide-react';
 
 export default function SignupPage() {
-    const { login } = useAppContext();
+    const { login, user, loading } = useAppContext();
     const router = useRouter();
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+
+    useEffect(() => {
+      if (!loading && user) {
+        router.push('/dashboard/my-learning');
+      }
+    }, [user, loading, router]);
 
     const handleSignup = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -29,6 +36,14 @@ export default function SignupPage() {
         login(newUser);
         router.push('/survey');
     };
+    
+    if (loading || user) {
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-background p-4">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      );
+    }
     
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
