@@ -88,6 +88,14 @@ export default function AssessmentPage() {
   };
 
   const handleSubmit = () => {
+    if (questions.length === 0) {
+      toast({
+        variant: 'destructive',
+        title: 'No questions loaded',
+        description: 'Cannot submit an empty assessment.',
+      });
+      return;
+    }
     let correctAnswers = 0;
     const incorrectTopics: string[] = [];
     questions.forEach((q) => {
