@@ -13,3 +13,4 @@ import '@/ai/flows/generate-learning-path-flow.ts';
 import '@/ai/flows/generate-dynamic-recommendations-flow.ts';
 import '@/ai/flows/find-exam-syllabus-flow.ts';
 import '@/ai/flows/generate-video-for-topic-flow.ts';
+import '@/ai/flows/get-youtube-videos-flow.ts';
