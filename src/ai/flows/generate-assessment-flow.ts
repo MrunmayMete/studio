@@ -29,8 +29,8 @@ const QuestionSchema = z.object({
 const GenerateAssessmentOutputSchema = z.object({
   questions: z
     .array(QuestionSchema)
-    .length(5)
-    .describe('An array of 5 multiple-choice questions for the assessment.'),
+    .length(10)
+    .describe('An array of 10 multiple-choice questions for the assessment.'),
 });
 
 export type GenerateAssessmentOutput = z.infer<
@@ -47,7 +47,7 @@ const generateAssessmentPrompt = ai.definePrompt({
   name: 'generateAssessmentPrompt',
   input: { schema: GenerateAssessmentInputSchema },
   output: { schema: GenerateAssessmentOutputSchema },
-  prompt: `You are an expert curriculum developer. Based on the user's learning goal of "{{{goal}}}", generate a 5-question multiple-choice diagnostic assessment. Each question should have 4 options, and one must be the correct answer. The questions should gauge the user's foundational knowledge on the topic.`,
+  prompt: `You are an expert curriculum developer. Based on the user's learning goal of "{{{goal}}}", generate a 10-question multiple-choice diagnostic assessment. Each question should have 4 options, and one must be the correct answer. The questions should gauge the user's foundational knowledge on the topic.`,
 });
 
 const generateAssessmentFlow = ai.defineFlow(

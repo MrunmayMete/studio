@@ -6,7 +6,11 @@ export interface User {
   password?: string; // Only for dummy data purposes
 }
 
+export type ProfessionalStatus = 'Student' | 'Working Professional' | 'Freelancer' | 'Other';
+
 export interface SurveyData {
+  professionalStatus: ProfessionalStatus;
+  otherProfessionalStatus?: string;
   goals: string;
   academicBackground: string;
   timeAvailability: string;

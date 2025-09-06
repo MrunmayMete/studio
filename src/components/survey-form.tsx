@@ -28,6 +28,7 @@ import {
   Target,
   Loader2,
   ListTodo,
+  Briefcase,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAppContext } from '@/lib/hooks';
@@ -38,23 +39,35 @@ import { identifySkills } from '@/ai/flows/skill-identification-flow';
 import { Checkbox } from './ui/checkbox';
 
 const surveySchema = z.object({
+  professionalStatus: z.enum(['Student', 'Working Professional', 'Freelancer', 'Other']),
+  otherProfessionalStatus: z.string().optional(),
   goals: z.string().min(10, { message: 'Please describe your learning goal in more detail.' }),
   academicBackground: z.string().min(3, { message: 'Please enter your academic background.' }),
   timeAvailability: z.string().nonempty({ message: 'Please select your time availability.' }),
   motivation: z.string().min(10, { message: 'Please describe your motivation.' }),
   competency: z.enum(['Beginner', 'Intermediate', 'Expert']),
   skills: z.array(z.string()).optional(),
+}).refine(data => {
+    if (data.professionalStatus === 'Other') {
+        return !!data.otherProfessionalStatus && data.otherProfessionalStatus.length > 0;
+    }
+    return true;
+}, {
+    message: "Please specify your status",
+    path: ['otherProfessionalStatus'],
 });
+
 
 type SurveyFormValues = z.infer<typeof surveySchema>;
 
 const steps = [
-  { id: 'step1', title: 'Your Goal', icon: <Target /> },
-  { id: 'step2', title: 'Relevant Skills', icon: <ListTodo /> },
-  { id: 'step3', title: 'Your Background', icon: <Book /> },
-  { id: 'step4', title: 'Motivation', icon: <Sparkles /> },
-  { id: 'step5', title: 'Commitment', icon: <Clock /> },
-  { id: 'step6', title: 'Skill Level', icon: <GraduationCap /> },
+  { id: 'step1', title: 'Your Role', icon: <Briefcase /> },
+  { id: 'step2', title: 'Your Goal', icon: <Target /> },
+  { id: 'step3', title: 'Relevant Skills', icon: <ListTodo /> },
+  { id: 'step4', title: 'Your Background', icon: <Book /> },
+  { id: 'step5', title: 'Motivation', icon: <Sparkles /> },
+  { id: 'step6', title: 'Commitment', icon: <Clock /> },
+  { id: 'step7', title: 'Skill Level', icon: <GraduationCap /> },
 ];
 
 export function SurveyForm() {
@@ -80,8 +93,14 @@ export function SurveyForm() {
     },
   });
 
+  const professionalStatus = watch('professionalStatus');
+
   const processSubmit: SubmitHandler<SurveyFormValues> = (data) => {
-    saveSurveyData(data);
+    const finalData: SurveyData = {
+        ...data,
+        otherProfessionalStatus: data.professionalStatus === 'Other' ? data.otherProfessionalStatus : undefined,
+    }
+    saveSurveyData(finalData);
     toast({
       title: 'Survey Complete!',
       description: 'Next, a quick assessment to finalize your plan.',
@@ -91,6 +110,7 @@ export function SurveyForm() {
 
   const nextStep = async () => {
     const fieldsPerStep: (keyof SurveyFormValues)[][] = [
+      ['professionalStatus', 'otherProfessionalStatus'],
       ['goals'],
       ['skills'],
       ['academicBackground'],
@@ -102,7 +122,7 @@ export function SurveyForm() {
     const isValid = await trigger(fields);
 
     if (isValid) {
-      if (currentStep === 0) { // After 'Your Goal' step
+      if (currentStep === 1) { // After 'Your Goal' step
         setIsFetchingSkills(true);
         try {
           const goals = getValues('goals');
@@ -153,6 +173,44 @@ export function SurveyForm() {
               transition={{ duration: 0.3 }}
             >
               {currentStep === 0 && (
+                <div className="space-y-4">
+                    <Label>Which of the following best describes you?</Label>
+                     <RadioGroup
+                        onValueChange={(v) => setValue('professionalStatus', v as any, { shouldValidate: true })}
+                        defaultValue={watch('professionalStatus')}
+                        className="grid grid-cols-2 gap-4"
+                     >
+                        {(['Student', 'Working Professional', 'Freelancer', 'Other'] as const).map(status => (
+                            <Label key={status}
+                                htmlFor={status}
+                                className="cursor-pointer rounded-md border p-4 text-center hover:bg-accent/50 [&:has([data-state=checked])]:border-primary"
+                            >
+                                <RadioGroupItem value={status} id={status} className="sr-only" />
+                                {status === 'Student' ? 'Student (UG/PG)' : status}
+                            </Label>
+                        ))}
+                     </RadioGroup>
+                     {errors.professionalStatus && (
+                        <p className="text-sm text-destructive">{errors.professionalStatus.message}</p>
+                     )}
+
+                     {professionalStatus === 'Other' && (
+                        <div className="space-y-2 pt-4">
+                            <Label htmlFor="otherProfessionalStatus">Please specify</Label>
+                            <Input 
+                                id="otherProfessionalStatus"
+                                {...register('otherProfessionalStatus')}
+                                placeholder="e.g., Researcher, Homemaker"
+                            />
+                            {errors.otherProfessionalStatus && (
+                                <p className="text-sm text-destructive">{errors.otherProfessionalStatus.message}</p>
+                            )}
+                        </div>
+                     )}
+                </div>
+              )}
+                
+              {currentStep === 1 && (
                 <div className="space-y-2">
                   <Label htmlFor="goals">What is your primary learning goal?</Label>
                   <Textarea
@@ -167,7 +225,7 @@ export function SurveyForm() {
                 </div>
               )}
 
-              {currentStep === 1 && (
+              {currentStep === 2 && (
                 isFetchingSkills ? (
                   <div className="flex flex-col items-center justify-center h-full">
                     <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -202,7 +260,7 @@ export function SurveyForm() {
                 )
               )}
 
-              {currentStep === 2 && (
+              {currentStep === 3 && (
                 <div className="space-y-2">
                   <Label htmlFor="academicBackground">Academic Background</Label>
                   <Input
@@ -216,7 +274,7 @@ export function SurveyForm() {
                 </div>
               )}
               
-              {currentStep === 3 && (
+              {currentStep === 4 && (
                 <div className="space-y-2">
                   <Label htmlFor="motivation">What is your motivation to learn?</Label>
                   <Textarea
@@ -231,7 +289,7 @@ export function SurveyForm() {
                 </div>
               )}
               
-              {currentStep === 4 && (
+              {currentStep === 5 && (
                 <div className="space-y-2">
                   <Label>How much time can you commit per week?</Label>
                   <Select onValueChange={(v) => setValue('timeAvailability', v, { shouldValidate: true })} defaultValue={watch('timeAvailability')}>
@@ -251,7 +309,7 @@ export function SurveyForm() {
                 </div>
               )}
 
-              {currentStep === 5 && (
+              {currentStep === 6 && (
                 <div className="space-y-2">
                   <Label>Self-assessed Competency</Label>
                   <RadioGroup

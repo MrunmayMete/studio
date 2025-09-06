@@ -20,9 +20,12 @@ export default function DashboardPage() {
   useEffect(() => {
     const fetchRecommendations = async () => {
       setIsLoading(true);
-      if (assessmentResult?.weakTopics && assessmentResult.weakTopics.length > 0) {
+      if (assessmentResult?.weakTopics && assessmentResult.weakTopics.length > 0 && surveyData) {
         try {
-          const result = await getTargetedRecommendations({ weakTopics: assessmentResult.weakTopics });
+          const result = await getTargetedRecommendations({ 
+            weakTopics: assessmentResult.weakTopics,
+            surveyData: surveyData,
+          });
           const recommendedIds = result.recommendations.map(r => r.id);
           const content = DUMMY_CONTENT_LIBRARY.filter(c => recommendedIds.includes(c.id));
           setRecommendedContent(content);
