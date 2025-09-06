@@ -23,6 +23,7 @@ import {
 } from '@/ai/flows/generate-assessment-flow';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { AnimatePresence, motion } from 'framer-motion';
 
 type GeneratedQuestion = GenerateAssessmentOutput['questions'][0] & { id: string };
 
@@ -37,6 +38,12 @@ export default function AssessmentPage() {
   const [submitted, setSubmitted] = useState(false);
   const [showAnswers, setShowAnswers] = useState(false);
   const [score, setScore] = useState(0);
+  const [showQuote, setShowQuote] = useState(true);
+
+  useEffect(() => {
+    const quoteTimer = setTimeout(() => setShowQuote(false), 3500);
+    return () => clearTimeout(quoteTimer);
+  }, []);
 
   useEffect(() => {
     if (!user) {
@@ -130,7 +137,7 @@ export default function AssessmentPage() {
     if (submitted) {
       return (
         <div className="text-center">
-          <h3 className="text-xl font-bold">Assessment Complete!</h3>
+          <h3 className="text-xl font-bold">Great job on completing the assessment!</h3>
           <p className="my-4 text-4xl font-bold text-primary">
             {score.toFixed(0)}%
           </p>
@@ -225,7 +232,22 @@ export default function AssessmentPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+    <div className="flex min-h-screen items-center justify-center bg-background p-4 relative overflow-hidden">
+      <AnimatePresence>
+        {showQuote && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 20 }}
+            transition={{ duration: 0.5 }}
+            className="absolute top-8 left-1/2 -translate-x-1/2 bg-card p-4 rounded-lg shadow-lg border z-10"
+          >
+            <p className="text-center font-medium text-muted-foreground">
+              &quot;The journey of a thousand miles begins with a single step.&quot;
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
       <Card className="w-full max-w-2xl">
         <CardHeader className="text-center">
           <div className="mx-auto w-fit rounded-full bg-primary/10 p-3 text-primary">
