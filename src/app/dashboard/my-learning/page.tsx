@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { useAppContext } from '@/lib/hooks';
-import { Loader2, BookOpen, Video, AlertCircle } from 'lucide-react';
+import { Loader2, BookOpen, Video, AlertCircle, Youtube } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -19,9 +19,15 @@ import {
   generateVideoForTopic,
   type GenerateVideoForTopicOutput,
 } from '@/ai/flows/generate-video-for-topic-flow';
+import {
+  getRecommendedVideos,
+  type GetRecommendedVideosOutput,
+} from '@/ai/flows/get-youtube-videos-flow';
+import Image from 'next/image';
 
 type LearningContent = GenerateVideoForTopicOutput & {
   topic: string;
+  youtubeVideos?: GetRecommendedVideosOutput['videos'];
 };
 
 export default function MyLearningPage() {
@@ -33,46 +39,76 @@ export default function MyLearningPage() {
   useEffect(() => {
     const fetchLearningContent = async () => {
       if (
-        assessmentResult?.weakTopics &&
-        assessmentResult.weakTopics.length > 0
+        !assessmentResult?.weakTopics ||
+        assessmentResult.weakTopics.length === 0
       ) {
-        setIsLoading(true);
-        setError(null);
-        try {
-          const contentPromises = assessmentResult.weakTopics.map((topic) =>
-            generateVideoForTopic({ topic })
-          );
-          const results = await Promise.allSettled(contentPromises);
+        setIsLoading(false);
+        return;
+      }
 
-          const fetchedContent: LearningContent[] = results.map(
-            (result, index) => {
-              const topic = assessmentResult.weakTopics![index];
-              if (result.status === 'fulfilled') {
-                return { ...result.value, topic };
-              } else {
-                console.error(
-                  `Failed to generate content for topic "${topic}":`,
-                  result.reason
-                );
-                // Create a fallback object with only summary
-                return {
-                  topic: topic,
-                  summary: 'Could not generate content for this topic.',
-                  videoUrl: null,
-                };
-              }
+      setIsLoading(true);
+      setError(null);
+      try {
+        // Step 1: Attempt to generate a video for each weak topic.
+        const videoGenerationPromises = assessmentResult.weakTopics.map(
+          (topic) => generateVideoForTopic({ topic })
+        );
+        const videoResults = await Promise.allSettled(videoGenerationPromises);
+
+        let initialContent: LearningContent[] = videoResults.map(
+          (result, index) => {
+            const topic = assessmentResult.weakTopics![index];
+            if (result.status === 'fulfilled') {
+              return { ...result.value, topic };
             }
+            return {
+              topic,
+              summary: 'Could not generate content for this topic.',
+              videoUrl: null,
+            };
+          }
+        );
+
+        // Step 2: For topics where video generation failed, fetch YouTube videos.
+        const youtubeFetchPromises = initialContent
+          .filter((item) => !item.videoUrl)
+          .map((item) =>
+            getRecommendedVideos({ topic: item.topic }).then((videos) => ({
+              topic: item.topic,
+              videos: videos.videos,
+            }))
           );
-          setLearningContent(fetchedContent);
-        } catch (err) {
-          console.error('Failed to fetch learning content:', err);
-          setError(
-            'An unexpected error occurred while generating your learning materials. Please try again later.'
+
+        if (youtubeFetchPromises.length > 0) {
+          const youtubeResults = await Promise.allSettled(
+            youtubeFetchPromises
           );
-        } finally {
-          setIsLoading(false);
+
+          const youtubeMap = new Map<
+            string,
+            GetRecommendedVideosOutput['videos']
+          >();
+          youtubeResults.forEach((result) => {
+            if (result.status === 'fulfilled' && result.value.videos) {
+              youtubeMap.set(result.value.topic, result.value.videos);
+            }
+          });
+
+          initialContent = initialContent.map((item) => {
+            if (youtubeMap.has(item.topic)) {
+              return { ...item, youtubeVideos: youtubeMap.get(item.topic) };
+            }
+            return item;
+          });
         }
-      } else {
+
+        setLearningContent(initialContent);
+      } catch (err) {
+        console.error('Failed to fetch learning content:', err);
+        setError(
+          'An unexpected error occurred while generating your learning materials. Please try again later.'
+        );
+      } finally {
         setIsLoading(false);
       }
     };
@@ -89,7 +125,7 @@ export default function MyLearningPage() {
       <div className="flex flex-col items-center justify-center space-y-4 p-8 text-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
         <p className="text-muted-foreground">
-          Generating personalized video lessons for your weak topics...
+          Generating personalized learning content for your weak topics...
           <br />
           This may take a minute or two.
         </p>
@@ -144,11 +180,11 @@ export default function MyLearningPage() {
     <div className="container mx-auto space-y-8">
       <div>
         <h2 className="text-3xl font-bold tracking-tight">
-          Your Personalized Video Hub
+          Your Personalized Learning Hub
         </h2>
         <p className="text-muted-foreground">
-          We've generated short video lessons and summaries for the topics you
-          struggled with.
+          We've generated content and found videos for the topics you struggled
+          with.
         </p>
       </div>
 
@@ -161,27 +197,60 @@ export default function MyLearningPage() {
               </CardHeader>
               <CardContent className="grid gap-6 md:grid-cols-2">
                 <div className="space-y-4">
-                  <h3 className="flex items-center gap-2 font-semibold">
-                    <Video className="h-5 w-5 text-primary" />
-                    AI-Generated Video Lesson
-                  </h3>
                   {item.videoUrl ? (
-                    <div className="aspect-video w-full rounded-lg bg-slate-900">
-                      <video
-                        controls
-                        src={item.videoUrl}
-                        className="h-full w-full"
-                      />
-                    </div>
+                    <>
+                      <h3 className="flex items-center gap-2 font-semibold">
+                        <Video className="h-5 w-5 text-primary" />
+                        AI-Generated Video Lesson
+                      </h3>
+                      <div className="aspect-video w-full rounded-lg bg-slate-900">
+                        <video
+                          controls
+                          src={item.videoUrl}
+                          className="h-full w-full"
+                        />
+                      </div>
+                    </>
                   ) : (
-                    <Alert>
-                      <Info className="h-4 w-4" />
-                      <AlertTitle>Video Not Available</AlertTitle>
-                      <AlertDescription>
-                        We couldn't generate a video for this topic, but you can
-                        still read the summary.
-                      </AlertDescription>
-                    </Alert>
+                    <>
+                      <h3 className="flex items-center gap-2 font-semibold">
+                        <Youtube className="h-5 w-5 text-red-500" />
+                        Recommended YouTube Videos
+                      </h3>
+                      {item.youtubeVideos && item.youtubeVideos.length > 0 ? (
+                        <div className="space-y-3">
+                          {item.youtubeVideos.map((video) => (
+                            <a
+                              key={video.videoId}
+                              href={video.videoUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center gap-4 rounded-lg border p-3 hover:bg-accent"
+                            >
+                              <Image
+                                src={video.thumbnailUrl}
+                                alt={video.title}
+                                width={120}
+                                height={90}
+                                className="aspect-video rounded-md object-cover"
+                              />
+                              <p className="flex-1 text-sm font-medium">
+                                {video.title}
+                              </p>
+                            </a>
+                          ))}
+                        </div>
+                      ) : (
+                        <Alert>
+                          <Info className="h-4 w-4" />
+                          <AlertTitle>No Content Found</AlertTitle>
+                          <AlertDescription>
+                            We couldn't generate a video or find YouTube
+                            recommendations for this topic.
+                          </AlertDescription>
+                        </Alert>
+                      )}
+                    </>
                   )}
                 </div>
                 <div className="space-y-4">
@@ -215,3 +284,5 @@ export default function MyLearningPage() {
     </div>
   );
 }
+
+    
