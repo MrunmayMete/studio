@@ -12,7 +12,7 @@ import {
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Bell, BrainCircuit, GraduationCap, Menu, Users, BarChart3 } from 'lucide-react';
+import { Bell, BrainCircuit, GraduationCap, Menu, Users, BarChart3, User } from 'lucide-react';
 import { useAppContext } from '@/lib/hooks';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -30,6 +30,7 @@ export function DashboardHeader() {
     { href: '/dashboard/my-learning', label: 'My Learning', icon: GraduationCap },
     { href: '/dashboard/my-progress', label: 'My Progress', icon: BarChart3 },
     { href: '/dashboard/community', label: 'Community', icon: Users },
+    { href: '/dashboard/account', label: 'Account', icon: User },
   ];
 
   return (

@@ -5,8 +5,9 @@ import { DashboardSidebar } from "@/components/dashboard-sidebar";
 import { DashboardHeader } from "@/components/dashboard-header";
 import { useAppContext } from "@/lib/hooks";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 
 export default function DashboardLayout({
@@ -16,6 +17,7 @@ export default function DashboardLayout({
 }) {
     const { user, loading } = useAppContext();
     const router = useRouter();
+    const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
     useEffect(() => {
         if (!loading && !user) {
@@ -38,8 +40,10 @@ export default function DashboardLayout({
     }
   return (
     <div className="flex min-h-screen w-full bg-background">
-      <DashboardSidebar />
-      <div className="flex flex-1 flex-col">
+      <DashboardSidebar isCollapsed={isSidebarCollapsed} setCollapsed={setIsSidebarCollapsed} />
+      <div className={cn("flex flex-1 flex-col transition-[margin-left] duration-300 ease-in-out", 
+          isSidebarCollapsed ? "sm:ml-[56px]" : "sm:ml-64"
+      )}>
         <DashboardHeader />
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
           {children}
