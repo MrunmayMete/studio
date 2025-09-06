@@ -13,9 +13,6 @@ import { ai } from '@/ai/genkit';
 import { googleAI } from '@genkit-ai/googleai';
 import { z } from 'genkit';
 import { searchWikipedia } from '../tools/wikipedia';
-import * as fs from 'fs';
-import { Readable } from 'stream';
-import type { MediaPart } from 'genkit';
 
 const GenerateVideoForTopicInputSchema = z.object({
   topic: z.string().describe('The educational topic to generate a video for.'),
@@ -25,6 +22,7 @@ export type GenerateVideoForTopicInput = z.infer<
 >;
 
 const GenerateVideoForTopicOutputSchema = z.object({
+  summary: z.string().describe('A detailed summary of the topic from Wikipedia.'),
   videoUrl: z.string().url().nullable().describe('The data URI of the generated video, or null if failed.'),
 });
 export type GenerateVideoForTopicOutput = z.infer<
@@ -49,32 +47,6 @@ Summary: {{{summary}}}
 Video Prompt:`,
 });
 
-async function downloadVideo(video: MediaPart): Promise<string> {
-    const fetch = (await import('node-fetch')).default;
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-        throw new Error("GEMINI_API_KEY is not set.");
-    }
-    const videoUrl = video.media?.url;
-    if (!videoUrl) {
-         throw new Error("Video URL is missing.");
-    }
-    
-    const urlWithKey = `${videoUrl}&key=${apiKey}`;
-    
-    const videoDownloadResponse = await fetch(urlWithKey);
-    if (!videoDownloadResponse.ok || !videoDownloadResponse.body) {
-      throw new Error(`Failed to fetch video: ${videoDownloadResponse.statusText}`);
-    }
-  
-    const chunks: Buffer[] = [];
-    for await (const chunk of videoDownloadResponse.body) {
-        chunks.push(Buffer.from(chunk as any));
-    }
-    const videoBuffer = Buffer.concat(chunks);
-    return videoBuffer.toString('base64');
-  }
-
 const generateVideoForTopicFlow = ai.defineFlow(
   {
     name: 'generateVideoForTopicFlow',
@@ -85,53 +57,50 @@ const generateVideoForTopicFlow = ai.defineFlow(
     // 1. Get summary from Wikipedia
     const summary = await searchWikipedia({ query: topic });
     if (summary.startsWith('Could not find') || summary.startsWith('Error')) {
-      return { videoUrl: null };
+      return { summary, videoUrl: null };
     }
 
     // 2. Generate a video prompt from the summary
     const { output: videoPrompt } = await videoPromptGenerator({ topic, summary });
     if (!videoPrompt) {
       console.error(`Could not generate video prompt for topic: ${topic}`);
-      return { videoUrl: null };
+      return { summary, videoUrl: null };
     }
 
     // 3. Generate the video using Veo 3
     try {
         console.log(`Generating video for topic: ${topic} with prompt: "${videoPrompt}"`);
-      let { operation } = await ai.generate({
+      const { operation } = await ai.generate({
         model: googleAI.model('veo-3.0-generate-preview'),
         prompt: videoPrompt,
-        config: {
-          durationSeconds: 8
-        }
       });
 
       if (!operation) {
         throw new Error('Video generation operation did not start.');
       }
       
-      while (!operation.done) {
-        console.log(`Waiting for video generation... (State: ${operation.state})`);
+      let finalOperation = operation;
+      while (!finalOperation.done) {
+        console.log(`Waiting for video generation... (State: ${finalOperation.state})`);
         await new Promise((resolve) => setTimeout(resolve, 5000));
-        operation = await ai.checkOperation(operation);
+        finalOperation = await ai.checkOperation(finalOperation);
       }
 
-      if (operation.error) {
-        throw new Error(`Video generation failed: ${operation.error.message}`);
+      if (finalOperation.error) {
+        throw new Error(`Video generation failed: ${finalOperation.error.message}`);
       }
 
-      const videoPart = operation.output?.message?.content.find((p) => !!p.media);
+      const videoPart = finalOperation.output?.message?.content.find((p) => !!p.media);
       if (!videoPart || !videoPart.media?.url) {
         throw new Error('Generated video not found in operation result.');
       }
       
-      const videoBase64 = await downloadVideo(videoPart);
-      const videoDataUri = `data:${videoPart.media.contentType || 'video/mp4'};base64,${videoBase64}`;
+      const videoDataUri = `data:${videoPart.media.contentType || 'video/mp4'};base64,${videoPart.media.url}`;
 
-      return { videoUrl: videoDataUri };
+      return { summary, videoUrl: videoDataUri };
     } catch (error) {
       console.error('Error during video generation:', error);
-      return { videoUrl: null };
+      return { summary, videoUrl: null };
     }
   }
 );
