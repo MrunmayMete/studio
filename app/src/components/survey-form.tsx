@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAppContext } from '@/lib/hooks';
+import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import type { SurveyData } from '@/lib/types';
 
@@ -73,6 +74,7 @@ const steps = [
 export function SurveyForm() {
   const [currentStep, setCurrentStep] = useState(0);
   const { saveSurveyData } = useAppContext();
+  const router = useRouter();
   const { toast } = useToast();
 
   const {
@@ -98,8 +100,7 @@ export function SurveyForm() {
       title: 'Survey Complete!',
       description: 'Next, a quick assessment to finalize your plan.',
     });
-    // router.push('/assessment');
-    alert("Survey complete. Please navigate to the assessment page.");
+    router.push('/assessment');
   };
 
   const nextStep = async () => {

@@ -14,12 +14,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAppContext } from '@/lib/hooks';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { FormEvent, useState } from 'react';
 import { BrainCircuit } from 'lucide-react';
 import type { User } from '@/lib/types';
 
 export default function LoginPage() {
   const { login } = useAppContext();
+  const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -36,8 +38,7 @@ export default function LoginPage() {
         password: password, // In a real app, never handle passwords this way
       };
       login(garbageUser);
-      // router.push('/survey');
-      alert("Login successful. Please navigate to the survey page.");
+      router.push('/survey');
     } else {
       setError('Please provide an email and password.');
     }

@@ -7,11 +7,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { BrainCircuit } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { FormEvent, useState } from 'react';
 import { useAppContext } from '@/lib/hooks';
 
 export default function SignupPage() {
     const { login } = useAppContext();
+    const router = useRouter();
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -25,8 +27,7 @@ export default function SignupPage() {
             password, // In a real app, never store plain text passwords
         };
         login(newUser);
-        // router.push('/survey');
-        alert("Signup successful. Please navigate to the survey page.");
+        router.push('/survey');
     };
     
   return (

@@ -1,40 +1,32 @@
 
 'use client';
 
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAppContext } from '@/lib/hooks';
-import Link from 'next/link';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function Home() {
   const { user, loading } = useAppContext();
+  const router = useRouter();
 
-  if (loading) {
-    return (
-      <div className="flex h-screen w-screen items-center justify-center bg-background">
-        <p>Loading...</p>
-      </div>
-    );
-  }
+  useEffect(() => {
+    if (!loading) {
+      if (user) {
+        router.push('/dashboard/my-learning');
+      } else {
+        router.push('/login');
+      }
+    }
+  }, [user, loading, router]);
 
   return (
     <div className="flex h-screen w-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="text-4xl font-bold mb-4">Welcome to SkillSurge</h1>
-        <p className="mb-8 text-muted-foreground">Your personalized micro-learning engine.</p>
-        <div className="space-x-4">
-          {user ? (
-            <Link href="/dashboard/my-learning" className="text-primary hover:underline">
-              Go to Dashboard
-            </Link>
-          ) : (
-            <>
-              <Link href="/login" className="text-primary hover:underline">
-                Login
-              </Link>
-              <Link href="/signup" className="text-primary hover:underline">
-                Sign Up
-              </Link>
-            </>
-          )}
+      <div className="flex flex-col items-center space-y-4">
+        <Skeleton className="h-12 w-12 rounded-full" />
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-[250px]" />
+          <Skeleton className="h-4 w-[200px]" />
         </div>
       </div>
     </div>

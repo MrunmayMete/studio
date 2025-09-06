@@ -15,13 +15,15 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Bell, BrainCircuit, GraduationCap, Menu, Users, BarChart3, User } from 'lucide-react';
 import { useAppContext } from '@/lib/hooks';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 export function DashboardHeader() {
   const { user, logout } = useAppContext();
+  const router = useRouter();
   
   const handleLogout = () => {
       logout();
-      alert("You have been logged out. Please navigate to the login page.");
+      router.push('/login');
   }
 
   const navItems = [

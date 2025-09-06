@@ -2,6 +2,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Card,
   CardContent,
@@ -27,7 +28,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 type GeneratedQuestion = GenerateAssessmentOutput['questions'][0] & { id: string };
 
 export default function AssessmentPage() {
-  const { user, surveyData, saveAssessmentResult } = useAppContext();
+  const router = useRouter();
+  const { user, surveyData, saveAssessmentResult, loading } = useAppContext();
   const { toast } = useToast();
 
   const [questions, setQuestions] = useState<GeneratedQuestion[]>([]);
@@ -44,9 +46,11 @@ export default function AssessmentPage() {
   }, []);
 
   useEffect(() => {
+    if (loading) {
+      return; // Wait for app context to load
+    }
     if (!user) {
-      // router.push('/login');
-      console.log("No user found, please log in.");
+      router.push('/login');
       return;
     }
 
@@ -56,8 +60,7 @@ export default function AssessmentPage() {
         title: 'Survey data not found!',
         description: 'Please complete the survey before the assessment.',
       });
-      // router.push('/survey');
-      console.log("No survey data, please complete the survey.");
+      router.push('/survey');
       return;
     }
 
@@ -89,7 +92,7 @@ export default function AssessmentPage() {
     };
 
     fetchAssessment();
-  }, [user, surveyData, toast]);
+  }, [user, surveyData, toast, router, loading]);
 
   const handleAnswerChange = (questionId: string, value: string) => {
     setAnswers((prev) => ({ ...prev, [questionId]: value }));
@@ -131,14 +134,13 @@ export default function AssessmentPage() {
   };
   
   const handleProceed = () => {
-      // router.push('/dashboard/my-learning');
-      console.log("Proceeding to dashboard. Please navigate there manually.");
+      router.push('/dashboard/my-learning');
   }
 
-  if (!user || !surveyData) {
+  if (loading || (!user && !surveyData)) {
     return (
         <div className="flex min-h-screen items-center justify-center bg-background p-4">
-             <p>Please log in and complete the survey first.</p>
+             <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
     )
   }
