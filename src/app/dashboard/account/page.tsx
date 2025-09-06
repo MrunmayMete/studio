@@ -7,7 +7,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { User as UserIcon, Mail, Briefcase, Target, GraduationCap } from 'lucide-react';
+import { User as UserIcon, Mail, Briefcase, Target, GraduationCap, Camera } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 export default function AccountPage() {
   const { user, surveyData } = useAppContext();
@@ -27,11 +28,17 @@ export default function AccountPage() {
         <div className="lg:col-span-1">
            <Card>
                 <CardHeader className="items-center text-center">
-                    <Avatar className="h-24 w-24 mb-4">
-                      <AvatarImage src={user.avatar} alt={user.name} />
-                      <AvatarFallback className="text-4xl">{user.name?.[0].toUpperCase()}</AvatarFallback>
-                    </Avatar>
-                    <CardTitle className="text-2xl">{user.name}</CardTitle>
+                    <div className="relative">
+                        <Avatar className="h-24 w-24 mb-4">
+                          <AvatarImage src={user.avatar} alt={user.name} />
+                          <AvatarFallback className="text-4xl">{user.name?.[0].toUpperCase()}</AvatarFallback>
+                        </Avatar>
+                    </div>
+                    <Button variant="outline" size="sm">
+                        <Camera className="mr-2 h-4 w-4" />
+                        Change Photo
+                    </Button>
+                    <CardTitle className="text-2xl pt-4">{user.name}</CardTitle>
                     <CardDescription>{user.email}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -56,18 +63,18 @@ export default function AccountPage() {
                 <CardContent className="space-y-6">
                     {surveyData ? (
                         <>
+                             <div className="flex items-start gap-4 p-4 rounded-lg bg-primary/5 border border-primary/20">
+                                <Target className="h-6 w-6 text-primary mt-1" />
+                                <div>
+                                    <p className="font-semibold text-primary">Your Primary Goal</p>
+                                    <p className="text-muted-foreground">{surveyData.goals}</p>
+                                </div>
+                            </div>
                             <div className="flex items-center gap-4">
                                 <Briefcase className="h-6 w-6 text-primary" />
                                 <div>
                                     <p className="font-semibold">Professional Status</p>
                                     <p className="text-muted-foreground">{surveyData.professionalStatus}{surveyData.professionalStatus === 'Other' && ` (${surveyData.otherProfessionalStatus})`}</p>
-                                </div>
-                            </div>
-                             <div className="flex items-center gap-4">
-                                <Target className="h-6 w-6 text-primary" />
-                                <div>
-                                    <p className="font-semibold">Primary Goal</p>
-                                    <p className="text-muted-foreground">{surveyData.goals}</p>
                                 </div>
                             </div>
                              <div className="flex items-center gap-4">
