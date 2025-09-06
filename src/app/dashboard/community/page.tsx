@@ -12,8 +12,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Users2, BarChart3, Trophy, MessageSquare, Search } from 'lucide-react';
 
 const progressData = [
-  { name: 'Your Progress', modules: 8, studyTime: 24, fill: 'hsl(var(--primary))' },
-  { name: 'Circle Average', modules: 6, studyTime: 18, fill: 'hsl(var(--accent))' },
+  { name: 'Your Progress', "Study Time (hrs)": 24, "Current Streak (days)": 7, fill: 'hsl(var(--primary))' },
+  { name: 'Circle Average', "Study Time (hrs)": 18, "Current Streak (days)": 5, fill: 'hsl(var(--accent))' },
 ];
 
 const leaderboardData = [
@@ -29,8 +29,8 @@ const feedData = [
 ];
 
 const chartConfig = {
-    modules: { label: 'Modules' },
-    studyTime: { label: 'Study Time (hrs)' },
+    'Study Time (hrs)': { label: 'Study Time (hrs)', color: 'hsl(var(--primary))' },
+    'Current Streak (days)': { label: 'Streak (days)', color: 'hsl(var(--accent))' },
 };
 
 export default function CommunityPage() {
@@ -82,10 +82,13 @@ export default function CommunityPage() {
                         <BarChart data={progressData} layout="vertical" margin={{ left: 20 }}>
                             <CartesianGrid horizontal={false} />
                             <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} tickMargin={10} width={100} />
-                            <XAxis dataKey="modules" type="number" hide />
+                            <XAxis type="number" hide />
                             <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
-                            <Bar dataKey="modules" radius={5}>
-                                <LabelList dataKey="modules" position="right" offset={8} className="fill-foreground" fontSize={12} />
+                            <Bar dataKey="Study Time (hrs)" fill="var(--color-Study Time (hrs))" radius={5}>
+                                <LabelList dataKey="Study Time (hrs)" position="right" offset={8} className="fill-foreground" fontSize={12} />
+                            </Bar>
+                             <Bar dataKey="Current Streak (days)" fill="var(--color-Current Streak (days))" radius={5}>
+                                <LabelList dataKey="Current Streak (days)" position="right" offset={8} className="fill-foreground" fontSize={12} />
                             </Bar>
                         </BarChart>
                     </ChartContainer>
