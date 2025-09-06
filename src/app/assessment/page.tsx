@@ -240,9 +240,9 @@ export default function AssessmentPage() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
             transition={{ duration: 0.5 }}
-            className="absolute top-8 left-1/2 -translate-x-1/2 bg-card p-4 rounded-lg shadow-lg border z-10"
+            className="absolute top-8 left-1/2 -translate-x-1/2 bg-primary/10 border border-primary/20 p-4 rounded-lg shadow-lg z-10"
           >
-            <p className="text-center font-medium text-muted-foreground">
+            <p className="text-center font-medium text-primary">
               &quot;The journey of a thousand miles begins with a single step.&quot;
             </p>
           </motion.div>
@@ -255,7 +255,8 @@ export default function AssessmentPage() {
           </div>
           <CardTitle className="mt-4 text-2xl">Diagnostic Assessment</CardTitle>
           <CardDescription>
-            {showAnswers ? "Review your answers below. Correct answers are highlighted in green." : 
+            {submitted ? "Here are your results!" :
+             showAnswers ? "Review your answers below. Correct answers are highlighted in green." : 
              `Let's find out your current skill level for ${surveyData?.goals}.`}
           </CardDescription>
         </CardHeader>
