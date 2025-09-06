@@ -4,8 +4,7 @@
 import { DashboardSidebar } from "@/components/dashboard-sidebar";
 import { DashboardHeader } from "@/components/dashboard-header";
 import { useAppContext } from "@/lib/hooks";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -16,14 +15,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
     const { user, loading } = useAppContext();
-    const router = useRouter();
     const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-
-    useEffect(() => {
-        if (!loading && !user) {
-            router.push('/login');
-        }
-    }, [user, loading, router]);
 
     if (loading || !user) {
         return (

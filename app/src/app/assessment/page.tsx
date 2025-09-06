@@ -2,7 +2,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import {
   Card,
   CardContent,
@@ -28,7 +27,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 type GeneratedQuestion = GenerateAssessmentOutput['questions'][0] & { id: string };
 
 export default function AssessmentPage() {
-  const router = useRouter();
   const { user, surveyData, saveAssessmentResult } = useAppContext();
   const { toast } = useToast();
 
@@ -47,7 +45,8 @@ export default function AssessmentPage() {
 
   useEffect(() => {
     if (!user) {
-      router.push('/login');
+      // router.push('/login');
+      console.log("No user found, please log in.");
       return;
     }
 
@@ -57,7 +56,8 @@ export default function AssessmentPage() {
         title: 'Survey data not found!',
         description: 'Please complete the survey before the assessment.',
       });
-      router.push('/survey');
+      // router.push('/survey');
+      console.log("No survey data, please complete the survey.");
       return;
     }
 
@@ -89,7 +89,7 @@ export default function AssessmentPage() {
     };
 
     fetchAssessment();
-  }, [user, surveyData, router, toast]);
+  }, [user, surveyData, toast]);
 
   const handleAnswerChange = (questionId: string, value: string) => {
     setAnswers((prev) => ({ ...prev, [questionId]: value }));
@@ -131,13 +131,14 @@ export default function AssessmentPage() {
   };
   
   const handleProceed = () => {
-      router.push('/dashboard/my-learning');
+      // router.push('/dashboard/my-learning');
+      console.log("Proceeding to dashboard. Please navigate there manually.");
   }
 
   if (!user || !surveyData) {
     return (
         <div className="flex min-h-screen items-center justify-center bg-background p-4">
-             <Loader2 className="h-8 w-8 animate-spin text-primary" />
+             <p>Please log in and complete the survey first.</p>
         </div>
     )
   }
