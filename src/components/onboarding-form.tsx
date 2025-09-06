@@ -1,0 +1,185 @@
+'use client';
+
+import { useState } from 'react';
+import { useForm, SubmitHandler } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { Progress } from '@/components/ui/progress';
+import { BrainCircuit, Target, Palette, Clock, ChevronLeft, Loader2 } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useAppContext } from '@/lib/hooks';
+import { useRouter } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
+import { initialContentSelection, InitialContentSelectionInput } from '@/ai/flows/initial-content-selection-prompt';
+
+const onboardingSchema = z.object({
+  vocationalDomain: z.string().min(3, { message: 'Please enter your vocational domain.' }),
+  goals: z.string().min(10, { message: 'Please describe your goals in more detail.' }),
+  learningStyle: z.enum(['visual', 'auditory', 'kinesthetic'], { required_error: 'Please select a learning style.' }),
+  timeAvailability: z.string().nonempty({ message: 'Please select your time availability.' }),
+});
+
+type OnboardingFormValues = z.infer<typeof onboardingSchema>;
+
+const steps = [
+  { id: 'step1', title: 'Your Field', description: 'What is your vocational domain?', icon: <BrainCircuit className="h-6 w-6" /> },
+  { id: 'step2', title: 'Your Goals', description: 'What do you want to achieve?', icon: <Target className="h-6 w-6" /> },
+  { id: 'step3', title: 'Learning Style', description: 'How do you prefer to learn?', icon: <Palette className="h-6 w-6" /> },
+  { id: 'step4', title: 'Availability', description: 'How much time can you commit?', icon: <Clock className="h-6 w-6" /> },
+];
+
+export function OnboardingForm() {
+  const [currentStep, setCurrentStep] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { saveOnboardingData, setRecommendedContent } = useAppContext();
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const { register, handleSubmit, trigger, watch, setValue, formState: { errors } } = useForm<OnboardingFormValues>({
+    resolver: zodResolver(onboardingSchema),
+  });
+
+  const processSubmit: SubmitHandler<OnboardingFormValues> = async (data) => {
+    setIsSubmitting(true);
+    try {
+      saveOnboardingData(data);
+      const input: InitialContentSelectionInput = {
+          vocationalDomain: data.vocationalDomain,
+          goals: data.goals,
+          learningStyle: data.learningStyle,
+          timeAvailability: data.timeAvailability,
+      }
+      const result = await initialContentSelection(input);
+      setRecommendedContent(result.contentSelections);
+      
+      toast({
+        title: 'Onboarding Complete!',
+        description: 'Your personalized learning path is ready.',
+      });
+      router.push('/dashboard');
+    } catch (error) {
+      console.error('Error generating content:', error);
+      toast({
+        variant: 'destructive',
+        title: 'An error occurred.',
+        description: 'Could not generate content recommendations. Please try again.',
+      });
+      setIsSubmitting(false);
+    }
+  };
+
+  const nextStep = async () => {
+    const fields: (keyof OnboardingFormValues)[] = [['vocationalDomain'], ['goals'], ['learningStyle'], ['timeAvailability']][currentStep];
+    const isValid = await trigger(fields);
+    if (isValid) {
+      setCurrentStep(prev => prev + 1);
+    }
+  };
+  const prevStep = () => setCurrentStep(prev => prev - 1);
+  const progress = ((currentStep + 1) / steps.length) * 100;
+
+  return (
+    <Card className="w-full max-w-2xl shadow-2xl">
+      <CardHeader>
+        <Progress value={progress} className="mb-4" />
+        <div className="flex items-center space-x-4">
+          <div className="bg-primary/10 text-primary p-3 rounded-full">{steps[currentStep].icon}</div>
+          <div>
+            <CardTitle className="text-2xl">{steps[currentStep].title}</CardTitle>
+            <CardDescription>{steps[currentStep].description}</CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <form onSubmit={handleSubmit(processSubmit)}>
+        <CardContent className="min-h-[250px]">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentStep}
+              initial={{ opacity: 0, x: 50 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -50 }}
+              transition={{ duration: 0.3 }}
+            >
+              {currentStep === 0 && (
+                <div className="space-y-2">
+                  <Label htmlFor="vocationalDomain">Vocational Domain</Label>
+                  <Input id="vocationalDomain" placeholder="e.g., Software Engineering, Marketing" {...register('vocationalDomain')} />
+                  {errors.vocationalDomain && <p className="text-sm text-destructive">{errors.vocationalDomain.message}</p>}
+                </div>
+              )}
+              {currentStep === 1 && (
+                <div className="space-y-2">
+                  <Label htmlFor="goals">Learning Goals</Label>
+                  <Textarea id="goals" placeholder="e.g., Learn React for building web apps, Improve SEO skills..." {...register('goals')} />
+                  {errors.goals && <p className="text-sm text-destructive">{errors.goals.message}</p>}
+                </div>
+              )}
+              {currentStep === 2 && (
+                <div className="space-y-2">
+                  <Label>Preferred Learning Style</Label>
+                  <RadioGroup
+                    onValueChange={(value) => setValue('learningStyle', value as 'visual' | 'auditory' | 'kinesthetic', { shouldValidate: true })}
+                    defaultValue={watch('learningStyle')}
+                    className="grid grid-cols-1 sm:grid-cols-3 gap-4"
+                  >
+                    {['visual', 'auditory', 'kinesthetic'].map(style => (
+                        <Label key={style} htmlFor={style} className="flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground [&:has([data-state=checked])]:border-primary">
+                             <RadioGroupItem value={style} id={style} className="sr-only" />
+                             <span className="capitalize font-medium">{style}</span>
+                             <span className="text-xs text-muted-foreground text-center mt-1">
+                                {style === 'visual' && 'Videos, diagrams'}
+                                {style === 'auditory' && 'Podcasts, lectures'}
+                                {style === 'kinesthetic' && 'Interactive exercises'}
+                             </span>
+                        </Label>
+                    ))}
+                  </RadioGroup>
+                  {errors.learningStyle && <p className="text-sm text-destructive">{errors.learningStyle.message}</p>}
+                </div>
+              )}
+              {currentStep === 3 && (
+                <div className="space-y-2">
+                  <Label>Time Availability</Label>
+                  <Select onValueChange={(value) => setValue('timeAvailability', value, { shouldValidate: true })} defaultValue={watch('timeAvailability')}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select your weekly availability" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="< 2 hours / week">&lt; 2 hours / week</SelectItem>
+                      <SelectItem value="2-5 hours / week">2-5 hours / week</SelectItem>
+                      <SelectItem value="5-10 hours / week">5-10 hours / week</SelectItem>
+                      <SelectItem value="10+ hours / week">10+ hours / week</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {errors.timeAvailability && <p className="text-sm text-destructive">{errors.timeAvailability.message}</p>}
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </CardContent>
+        <CardFooter className="flex justify-between">
+          <Button type="button" variant="outline" onClick={prevStep} disabled={currentStep === 0}>
+            <ChevronLeft className="mr-2 h-4 w-4" /> Previous
+          </Button>
+          {currentStep < steps.length - 1 ? (
+            <Button type="button" onClick={nextStep}>
+              Next
+            </Button>
+          ) : (
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Finish & Build My Path
+            </Button>
+          )}
+        </CardFooter>
+      </form>
+    </Card>
+  );
+}
