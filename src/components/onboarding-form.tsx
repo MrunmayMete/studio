@@ -17,9 +17,11 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useAppContext } from '@/lib/hooks';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
-import { initialContentSelection, InitialContentSelectionInput } from '@/ai/flows/initial-content-selection-prompt';
+import { personalizedContentRecommendations } from '@/ai/flows/personalized-content-recommendations';
 import { identifySkills } from '@/ai/flows/skill-identification-flow';
 import { Slider } from './ui/slider';
+import type { OnboardingData } from '@/lib/types';
+
 
 const onboardingSchema = z.object({
   academicBackground: z.string().min(3, { message: 'Please enter your academic background.' }),
@@ -50,7 +52,7 @@ export function OnboardingForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isFetchingSkills, setIsFetchingSkills] = useState(false);
   const [identifiedSkills, setIdentifiedSkills] = useState<string[]>([]);
-  const { saveOnboardingData, setRecommendedContent } = useAppContext();
+  const { saveOnboardingData, setRecommendedContent, contentLibrary } = useAppContext();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -64,15 +66,16 @@ export function OnboardingForm() {
   const processSubmit: SubmitHandler<OnboardingFormValues> = async (data) => {
     setIsSubmitting(true);
     try {
-      saveOnboardingData(data);
-      const input: InitialContentSelectionInput = {
-          vocationalDomain: data.vocationalDomain,
-          goals: data.goals,
-          learningStyle: data.learningStyle,
-          timeAvailability: data.timeAvailability,
-      }
-      const result = await initialContentSelection(input);
-      setRecommendedContent(result.contentSelections);
+      const onboardingToSave: OnboardingData = data;
+      await saveOnboardingData(onboardingToSave);
+      
+      const contentLibraryDescription = contentLibrary.map(c => `${c.title}: ${c.description}`).join('\n');
+      
+      const result = await personalizedContentRecommendations({
+          ...data,
+          contentLibrary: contentLibraryDescription
+      });
+      setRecommendedContent(result.recommendations);
       
       toast({
         title: 'Onboarding Complete!',
@@ -80,11 +83,11 @@ export function OnboardingForm() {
       });
       router.push('/dashboard');
     } catch (error) {
-      console.error('Error generating content:', error);
+      console.error('Error during submission:', error);
       toast({
         variant: 'destructive',
         title: 'An error occurred.',
-        description: 'Could not generate content recommendations. Please try again.',
+        description: 'Could not save your data or generate recommendations. Please try again.',
       });
       setIsSubmitting(false);
     }
@@ -212,7 +215,7 @@ export function OnboardingForm() {
                                     value={[skillLevels[skill] || 3]}
                                     onValueChange={(value) => {
                                         const newSkillLevels = { ...skillLevels, [skill]: value[0] };
-                                        setValue('skillLevels', newSkillLevels, { shouldValidate: true });
+                                        setValue('skillLevels', newSkillLevels);
                                     }}
                                 />
                             </div>

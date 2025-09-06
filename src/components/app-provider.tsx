@@ -2,11 +2,13 @@
 
 import type { User, OnboardingData, Content } from '@/lib/types';
 import { createContext, useState, ReactNode, useEffect } from 'react';
+import { auth, db } from '@/lib/firebase';
+import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
+import { doc, getDoc, setDoc, collection, onSnapshot, addDoc, query } from 'firebase/firestore';
 
 interface AppContextType {
   user: User | null;
   loading: boolean;
-  login: (user: User) => void;
   logout: () => void;
   onboardingData: OnboardingData | null;
   saveOnboardingData: (data: OnboardingData) => void;
@@ -20,75 +22,83 @@ interface AppContextType {
 
 export const AppContext = createContext<AppContextType | null>(null);
 
-const MOCK_CONTENT_LIBRARY: Content[] = [
-  { id: '1', title: 'Introduction to React', description: 'Learn the basics of React.', type: 'video', duration: 15 },
-  { id: '2', title: 'State Management with Hooks', description: 'Master useState and useEffect.', type: 'video', duration: 25 },
-  { id: '3', title: 'Component Styling in Next.js', description: 'Explore CSS modules and Tailwind CSS.', type: 'article', duration: 10 },
-  { id: '4', title: 'Advanced SEO Techniques', description: 'Boost your website ranking.', type: 'video', duration: 30 },
-  { id: '5', title: 'Content Marketing Strategy', description: 'Create engaging content for your audience.', type: 'article', duration: 20 },
-];
-
 export function AppProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [onboardingData, setOnboardingData] = useState<OnboardingData | null>(null);
-  const [contentLibrary, setContentLibrary] = useState<Content[]>(MOCK_CONTENT_LIBRARY);
+  const [contentLibrary, setContentLibrary] = useState<Content[]>([]);
   const [recommendedContent, setRecommendedContent] = useState<string[]>([]);
   const [completedContent, setCompletedContent] = useState<string[]>([]);
 
   useEffect(() => {
-    // Mock loading user from session storage for persistence on refresh
-    try {
-      const storedUser = sessionStorage.getItem('skill-surge-user');
-      if (storedUser) {
-        setUser(JSON.parse(storedUser));
+    const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
+      if (firebaseUser) {
+        const userRef = doc(db, 'users', firebaseUser.uid);
+        const userSnap = await getDoc(userRef);
+        if (userSnap.exists()) {
+          const userData = userSnap.data() as User;
+          setUser({ ...userData, id: firebaseUser.uid });
+          if(userData.onboardingData) {
+            setOnboardingData(userData.onboardingData);
+          }
+          if (userData.completedContent) {
+            setCompletedContent(userData.completedContent);
+          }
+        } else {
+            // Handle case where user exists in Auth but not Firestore
+            // This can happen if Firestore doc creation fails after signup
+            setUser(null);
+        }
+      } else {
+        setUser(null);
       }
-      const storedOnboarding = sessionStorage.getItem('skill-surge-onboarding');
-      if(storedOnboarding) {
-        setOnboardingData(JSON.parse(storedOnboarding));
-      }
-      const storedCompleted = sessionStorage.getItem('skill-surge-completed');
-      if (storedCompleted) {
-        setCompletedContent(JSON.parse(storedCompleted));
-      }
-    } catch (error) {
-      console.error("Failed to parse session storage item", error);
-    }
-    setLoading(false);
+      setLoading(false);
+    });
+
+    const q = query(collection(db, 'content'));
+    const unsubscribeContent = onSnapshot(q, (querySnapshot) => {
+      const content: Content[] = [];
+      querySnapshot.forEach((doc) => {
+        content.push({ id: doc.id, ...doc.data() } as Content);
+      });
+      setContentLibrary(content);
+    });
+
+    return () => {
+        unsubscribeAuth();
+        unsubscribeContent();
+    };
   }, []);
 
-  const login = (userData: User) => {
-    setUser(userData);
-    sessionStorage.setItem('skill-surge-user', JSON.stringify(userData));
-  };
-
   const logout = () => {
+    auth.signOut();
     setUser(null);
     setOnboardingData(null);
     setCompletedContent([]);
-    sessionStorage.removeItem('skill-surge-user');
-    sessionStorage.removeItem('skill-surge-onboarding');
-    sessionStorage.removeItem('skill-surge-completed');
   };
 
-  const saveOnboardingData = (data: OnboardingData) => {
-    setOnboardingData(data);
-    sessionStorage.setItem('skill-surge-onboarding', JSON.stringify(data));
+  const saveOnboardingData = async (data: OnboardingData) => {
+    if (user) {
+        setOnboardingData(data);
+        const userRef = doc(db, 'users', user.id!);
+        await setDoc(userRef, { onboardingData: data }, { merge: true });
+    }
   };
 
-  const addContent = (content: Omit<Content, 'id'>) => {
-    const newContent = { ...content, id: Date.now().toString() };
-    setContentLibrary((prev) => [...prev, newContent]);
+  const addContent = async (content: Omit<Content, 'id'>) => {
+    await addDoc(collection(db, 'content'), content);
   };
   
-  const toggleCompleteContent = (contentId: string) => {
-    setCompletedContent(prev => {
-        const newCompleted = prev.includes(contentId)
-            ? prev.filter(id => id !== contentId)
-            : [...prev, contentId];
-        sessionStorage.setItem('skill-surge-completed', JSON.stringify(newCompleted));
-        return newCompleted;
-    });
+  const toggleCompleteContent = async (contentId: string) => {
+      if(user) {
+        const newCompleted = completedContent.includes(contentId)
+            ? completedContent.filter(id => id !== contentId)
+            : [...completedContent, contentId];
+        
+        setCompletedContent(newCompleted);
+        const userRef = doc(db, 'users', user.id!);
+        await setDoc(userRef, { completedContent: newCompleted }, { merge: true });
+    }
   };
 
   return (
@@ -96,7 +106,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         loading,
-        login,
         logout,
         onboardingData,
         saveOnboardingData,

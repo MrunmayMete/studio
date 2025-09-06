@@ -1,10 +1,13 @@
 export interface User {
+  id?: string;
   name: string;
   email: string;
   avatar?: string;
   role: 'learner' | 'admin';
   age?: number;
   jobProfile?: string;
+  onboardingData?: OnboardingData;
+  completedContent?: string[];
 }
 
 export interface OnboardingData {

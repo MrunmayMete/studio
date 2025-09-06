@@ -17,6 +17,7 @@ const InitialContentSelectionInputSchema = z.object({
   goals: z.string().describe('The user\'s learning goals.'),
   learningStyle: z.string().describe('The user\'s preferred learning style.'),
   timeAvailability: z.string().describe('The user\'s time availability for learning.'),
+  contentLibrary: z.string().describe('A description of available content to learn from.')
 });
 
 export type InitialContentSelectionInput = z.infer<
@@ -26,7 +27,7 @@ export type InitialContentSelectionInput = z.infer<
 const InitialContentSelectionOutputSchema = z.object({
   contentSelections: z
     .array(z.string())
-    .describe('A list of initial content selections tailored to the user.'),
+    .describe('A list of 3-5 initial content selections (titles) tailored to the user from the content library.'),
 });
 
 export type InitialContentSelectionOutput = z.infer<
@@ -43,7 +44,11 @@ const initialContentSelectionPrompt = ai.definePrompt({
   name: 'initialContentSelectionPrompt',
   input: {schema: InitialContentSelectionInputSchema},
   output: {schema: InitialContentSelectionOutputSchema},
-  prompt: `Based on the user's vocational domain: {{{vocationalDomain}}}, learning goals: {{{goals}}}, preferred learning style: {{{learningStyle}}}, and time availability: {{{timeAvailability}}}, suggest a few initial content selections to get them started. Return a list of strings.`,
+  prompt: `Based on the user's vocational domain: {{{vocationalDomain}}}, learning goals: {{{goals}}}, preferred learning style: {{{learningStyle}}}, and time availability: {{{timeAvailability}}}, suggest 3 to 5 initial content selections from the provided library to get them started. Only return the titles of the content.
+
+Content Library:
+{{{contentLibrary}}}
+`,
 });
 
 const initialContentSelectionFlow = ai.defineFlow(

@@ -4,16 +4,20 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useAppContext } from '@/lib/hooks';
 import { BrainCircuit } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FormEvent, useState } from 'react';
+import { auth, db } from '@/lib/firebase';
+import { createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import { doc, setDoc } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
 import type { User } from '@/lib/types';
 
+
 export default function SignupPage() {
-    const { login } = useAppContext();
     const router = useRouter();
+    const { toast } = useToast();
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -21,22 +25,56 @@ export default function SignupPage() {
     const [jobProfile, setJobProfile] = useState('');
 
 
-    const handleSignup = (isGoogleSignIn = false) => {
-        const role: User['role'] = 'learner';
-        const userName = isGoogleSignIn ? 'Google User' : name;
-        const userEmail = isGoogleSignIn ? 'google.user@example.com' : email;
-        login({ name: userName, email: userEmail, role, age, jobProfile });
-        
-        router.push('/onboarding');
-    };
-
-    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    const handleSignup = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        handleSignup();
+        try {
+            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+            const firebaseUser = userCredential.user;
+
+            const newUser: User = {
+                id: firebaseUser.uid,
+                name: name,
+                email: firebaseUser.email!,
+                role: 'learner',
+                age: age,
+                jobProfile: jobProfile,
+            };
+
+            await setDoc(doc(db, 'users', firebaseUser.uid), newUser);
+            router.push('/onboarding');
+        } catch (error: any) {
+            toast({
+                variant: 'destructive',
+                title: 'Signup Failed',
+                description: error.message,
+            });
+        }
     };
     
-    const handleGoogleSignIn = () => {
-        handleSignup(true);
+    const handleGoogleSignIn = async () => {
+        const provider = new GoogleAuthProvider();
+        try {
+            const result = await signInWithPopup(auth, provider);
+            const firebaseUser = result.user;
+
+             const newUser: User = {
+                id: firebaseUser.uid,
+                name: firebaseUser.displayName || 'Google User',
+                email: firebaseUser.email!,
+                role: 'learner',
+                avatar: firebaseUser.photoURL || undefined,
+            };
+            
+            await setDoc(doc(db, 'users', firebaseUser.uid), newUser, { merge: true });
+            router.push('/onboarding');
+
+        } catch (error: any) {
+             toast({
+                variant: 'destructive',
+                title: 'Google Sign-In Failed',
+                description: error.message,
+            });
+        }
     };
 
   return (
@@ -50,7 +88,7 @@ export default function SignupPage() {
           <CardTitle className="text-2xl">Create an Account</CardTitle>
           <CardDescription>Start your personalized learning journey today.</CardDescription>
         </CardHeader>
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSignup}>
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="name">Full Name</Label>

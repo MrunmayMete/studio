@@ -8,42 +8,83 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useAppContext } from '@/lib/hooks';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useState, useEffect } from 'react';
 import { BrainCircuit } from 'lucide-react';
 import type { User } from '@/lib/types';
+import { auth, db } from '@/lib/firebase';
+import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import { useToast } from '@/hooks/use-toast';
+import { doc, getDoc } from 'firebase/firestore';
+
 
 export default function LoginPage() {
-  const { login } = useAppContext();
+  const { user, loading } = useAppContext();
   const router = useRouter();
+  const { toast } = useToast();
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('password');
+  const [password, setPassword] = useState('');
   const [role, setRole] = useState<User['role']>('learner');
 
-  const handleLogin = (userRole: User['role']) => {
-    const userEmail = userRole === 'admin' ? 'admin@example.com' : 'learner@example.com';
-    login({ name: userEmail.split('@')[0], email: userEmail, role: userRole });
+  useEffect(() => {
+      if (!loading && user) {
+          const targetPath = user.role === 'admin' ? '/dashboard/admin' : '/dashboard';
+          router.push(targetPath);
+      }
+  }, [user, loading, router]);
 
-    if (userRole === 'admin') {
-      router.push('/dashboard/admin');
-      return;
-    }
-    
-    const isNewUser = !sessionStorage.getItem('skill-surge-onboarding');
-    if (isNewUser) {
-      router.push('/onboarding');
-    } else {
-      router.push('/dashboard');
-    }
-  }
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    handleLogin(role);
+    try {
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const userDocRef = doc(db, 'users', userCredential.user.uid);
+      const userDoc = await getDoc(userDocRef);
+
+      if (userDoc.exists()) {
+        const userData = userDoc.data() as User;
+        if (userData.role !== role) {
+           await auth.signOut();
+           toast({
+                variant: 'destructive',
+                title: 'Role Mismatch',
+                description: `You are trying to log in as a ${role}, but your account is registered as a ${userData.role}.`,
+            });
+            return;
+        }
+        
+        const isNewUser = !userData.onboardingData;
+        if (userData.role === 'learner' && isNewUser) {
+            router.push('/onboarding');
+        } else if (userData.role === 'admin') {
+            router.push('/dashboard/admin');
+        } else {
+            router.push('/dashboard');
+        }
+      } else {
+          throw new Error("User data not found in Firestore.");
+      }
+
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Login Failed',
+        description: error.message,
+      });
+    }
   };
 
-  const handleGoogleSignIn = () => {
-    // Mock Google Sign-In
-    handleLogin('learner');
+  const handleGoogleSignIn = async () => {
+    const provider = new GoogleAuthProvider();
+    try {
+      await signInWithPopup(auth, provider);
+      // Let the AppProvider's onAuthStateChanged handle the redirect
+    } catch (error: any) {
+       toast({
+        variant: 'destructive',
+        title: 'Google Sign-In Failed',
+        description: error.message,
+      });
+    }
   };
 
   return (
