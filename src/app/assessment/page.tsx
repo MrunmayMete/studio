@@ -50,7 +50,7 @@ export default function AssessmentPage() {
       router.push('/login');
       return;
     }
-
+  
     if (!surveyData?.goals) {
       toast({
         variant: 'destructive',
@@ -60,29 +60,35 @@ export default function AssessmentPage() {
       router.push('/survey');
       return;
     }
-
+  
     const fetchAssessment = async () => {
       try {
         const result = await generateAssessment({ goal: surveyData.goals });
-        if (result.questions) {
+        if (result?.questions?.length) {
           setQuestions(result.questions.map((q, i) => ({ ...q, id: `q${i}` })));
+        } else {
+          throw new Error("No questions returned");
         }
       } catch (error) {
         console.error('Failed to generate assessment:', error);
+        // ✅ fallback mock questions
+        setQuestions([
+          { id: "q1", question: "2 + 2 = ?", options: ["3","4","5"], correctAnswer: "4" },
+          { id: "q2", question: "Capital of France?", options: ["Paris","Berlin","Madrid"], correctAnswer: "Paris" }
+        ]);
         toast({
           variant: 'destructive',
-          title: 'Failed to generate assessment',
-          description: 'Please try again later.',
+          title: 'Using fallback assessment',
+          description: 'AI failed, loaded default questions.',
         });
-        router.push('/dashboard');
       } finally {
         setIsLoading(false);
       }
     };
-
+  
     fetchAssessment();
   }, [user, surveyData, router, toast]);
-
+  
   const handleAnswerChange = (questionId: string, value: string) => {
     setAnswers((prev) => ({ ...prev, [questionId]: value }));
   };
@@ -221,14 +227,14 @@ export default function AssessmentPage() {
           )
       }
       return (
-          <Button
-              className="w-full"
-              onClick={handleSubmit}
-              disabled={isLoading || Object.keys(answers).length !== questions.length}
-          >
-              Submit Assessment
-          </Button>
-      )
+        <Button 
+          onClick={handleSubmit} 
+          disabled={isLoading || Object.keys(answers).length !== questions.length}
+        >
+          Submit
+        </Button>
+      
+        ) 
   }
 
   return (

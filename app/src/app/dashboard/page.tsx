@@ -1,4 +1,3 @@
-
 'use client';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -15,13 +14,13 @@ export default function DashboardRedirect() {
       return;
     }
 
-    // If there's no user, they shouldn't be here. Send to login.
+    // If there's no user after loading, they shouldn't be here. Send to login.
     if (!user) {
       router.replace('/login');
       return;
     }
 
-    // Now, direct the user based on their progress.
+    // Now, direct the authenticated user based on their progress.
     if (!surveyData) {
       router.replace('/survey');
     } else if (!assessmentResult) {
