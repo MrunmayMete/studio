@@ -5,15 +5,14 @@ import { getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 
 const firebaseConfig = {
-  projectId: "skillsurge-lepvj",
-  appId: "1:960654901182:web:a5e1c7eb512e97a497c3ef",
-  storageBucket: "skillsurge-lepvj.firebasestorage.app",
-  apiKey: "AIzaSyBiXIAXJTWeYuhTJ5Y-dS7e84sNmzWqP5A",
-  authDomain: "skillsurge-lepvj.firebaseapp.com",
-  measurementId: "",
-  messagingSenderId: "960654901182"
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
-
 
 // Initialize Firebase
 let app;
