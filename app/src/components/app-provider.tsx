@@ -53,13 +53,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch (error) {
         console.error("Could not parse data from sessionStorage", error);
         sessionStorage.clear();
+    } finally {
+        setLoading(false);
     }
-    setLoading(false);
   }, []);
 
   const login = (userData: User) => {
     setUser(userData);
     sessionStorage.setItem('skill-surge-user', JSON.stringify(userData));
+    // Clear old data upon new login
+    setSurveyData(null);
+    setAssessmentResult(null);
+    sessionStorage.removeItem('skill-surge-survey');
+    sessionStorage.removeItem('skill-surge-assessment');
   };
 
   const logout = () => {
