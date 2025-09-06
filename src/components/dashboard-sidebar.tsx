@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BrainCircuit, MessageSquare, LayoutDashboard, Settings, BarChart3 } from 'lucide-react';
+import { BrainCircuit, MessageSquare, LayoutDashboard, User, BarChart3 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Tooltip,
@@ -19,7 +19,7 @@ export function DashboardSidebar() {
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { href: '/dashboard/my-progress', label: 'My Progress', icon: BarChart3 },
     { href: '/forum', label: 'Forum', icon: MessageSquare },
-    { href: '/settings', label: 'Settings', icon: Settings },
+    { href: '/dashboard/account', label: 'Account', icon: User },
   ];
 
   return (
