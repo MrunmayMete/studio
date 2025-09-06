@@ -74,7 +74,7 @@ export default function AssessmentPage() {
           title: 'Failed to generate assessment',
           description: 'Please try again later.',
         });
-        router.push('/dashboard/my-learning');
+        router.push('/dashboard');
       } finally {
         setIsLoading(false);
       }
@@ -123,7 +123,7 @@ export default function AssessmentPage() {
   };
   
   const handleProceed = () => {
-      router.push('/dashboard/my-learning');
+      router.push('/dashboard');
   }
 
   if (!user || !surveyData) {

@@ -38,7 +38,7 @@ export default function LoginPage() {
         password: password, // In a real app, never handle passwords this way
       };
       login(garbageUser);
-      router.push('/survey');
+      router.push('/dashboard');
     } else {
       setError('Please provide an email and password.');
     }

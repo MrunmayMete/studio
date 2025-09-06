@@ -33,7 +33,7 @@ export default function DashboardRedirect() {
 
   // Display a loading spinner while determining the correct route.
   return (
-    <div className="flex h-full w-full items-center justify-center">
+    <div className="flex h-screen w-full items-center justify-center">
       <Loader2 className="h-8 w-8 animate-spin text-primary" />
     </div>
   );
