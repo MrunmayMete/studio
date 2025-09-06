@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -43,7 +44,6 @@ import { useAppContext } from '@/lib/hooks';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import type { SurveyData } from '@/lib/types';
-import { identifySkills } from '@/ai/flows/skill-identification-flow';
 import { findExamSyllabus } from '@/ai/flows/find-exam-syllabus-flow';
 import { Checkbox } from './ui/checkbox';
 import { Slider } from './ui/slider';
@@ -146,64 +146,29 @@ export function SurveyForm() {
   };
 
   const nextStep = async () => {
-    const fieldsPerStep: (keyof SurveyFormValues)[][] = [
-      ['professionalStatus', 'otherProfessionalStatus'],
-      ['goals'],
-      ['isPreparingForExam', 'examName'],
-      ['skills', 'syllabusProficiency'],
-      ['academicBackground'],
-      ['motivation'],
-      ['timeAvailability'],
-      ['competency'],
+    const allFields: (keyof SurveyFormValues)[][] = [
+        ['professionalStatus', 'otherProfessionalStatus'],
+        ['goals'],
+        ['isPreparingForExam', 'examName'],
+        ['syllabusProficiency'], // Step 3
+        ['academicBackground'], // Step 4
+        ['motivation'], // Step 5
+        ['timeAvailability'], // Step 6
+        ['competency'], // Step 7
     ];
-
-    // Adjust step indices if not preparing for exam
-    const isExamPath = getValues('isPreparingForExam') === 'yes';
-    let stepIndex = currentStep;
-    if (!isExamPath && stepIndex >= 3) { // After exam question
-       // Map non-exam path steps to their fields
-       const nonExamStepMap: (keyof SurveyFormValues)[][] = [
-           [], // skills
-           ['academicBackground'],
-           ['motivation'],
-           ['timeAvailability'],
-           ['competency'],
-       ]
-       stepIndex = currentStep - 1; // a step is skipped
-       const fields = nonExamStepMap[stepIndex];
-       const isValid = await trigger(fields);
-       if (isValid) {
-            if (currentStep < steps.length - 1) {
-                 setCurrentStep((prev) => prev + 1);
-            }
-       }
-       return;
-    }
-
-    const fields = fieldsPerStep[currentStep];
-    const isValid = await trigger(fields);
+    
+    const fieldsToValidate = allFields[currentStep];
+    const isValid = await trigger(fieldsToValidate);
 
     if (isValid) {
-      if (currentStep === 1) { // After 'Your Goal'
-        setIsFetching(true);
-        try {
-          const goals = getValues('goals');
-          const result = await identifySkills({ goal: goals });
-          setIdentifiedSkills(result.skills);
-        } catch (error) {
-          console.error("Failed to fetch skills", error);
-          toast({
-            variant: 'destructive',
-            title: 'Could not fetch skills',
-            description: 'There was an error identifying skills. Please add them manually.'
-          });
-          setIdentifiedSkills([]);
-        } finally {
-          setIsFetching(false);
-        }
+      // AI call after goal step
+      if (currentStep === 1) { 
+        // This logic is for a non-exam path which is not currently used.
+        // It's kept here in case the logic changes.
       }
 
-      if (currentStep === 2 && getValues('isPreparingForExam') === 'yes') { // After 'Exam Prep'
+      // AI call after exam name step
+      if (currentStep === 2 && getValues('isPreparingForExam') === 'yes') {
         setIsFetching(true);
         try {
           const examName = getValues('examName');
@@ -231,7 +196,7 @@ export function SurveyForm() {
 
       if (currentStep < steps.length - 1) {
         let nextStepIndex = currentStep + 1;
-        // Skip skill rating step if not preparing for an exam
+        // Skip skill rating step (index 3) if not preparing for an exam
         if (currentStep === 2 && getValues('isPreparingForExam') === 'no') {
             nextStepIndex = 4; // Skip to "Your Background"
         }
@@ -360,12 +325,11 @@ export function SurveyForm() {
                   <div className="flex flex-col items-center justify-center h-full">
                     <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     <p className="mt-4 text-muted-foreground">
-                        {isPreparingForExam === 'yes' ? 'Finding syllabus...' : 'Identifying skills...'}
+                        Finding syllabus...
                     </p>
                   </div>
                 ) : (
-                  isPreparingForExam === 'yes' ? (
-                     <div className="space-y-6">
+                    <div className="space-y-6">
                         <CardDescription>We found the following topics for your exam. Rate your confidence level in each.</CardDescription>
                         {identifiedSkills.map(skill => (
                             <div key={skill} className="space-y-2">
@@ -388,45 +352,6 @@ export function SurveyForm() {
                             </div>
                         ))}
                     </div>
-                  ) : (
-                     <div className="space-y-4">
-                        <div>
-                            <Label>Select the skills most relevant to you</Label>
-                            <CardDescription>We've identified these skills based on your goal. Choose the ones you want to focus on, or add your own.</CardDescription>
-                        </div>
-                        <div className="grid grid-cols-2 gap-4 pt-4">
-                        {identifiedSkills.map((skill) => (
-                            <div key={skill} className="flex items-center space-x-2">
-                            <Checkbox
-                                id={skill}
-                                value={skill}
-                                checked={selectedSkills.includes(skill)}
-                                onCheckedChange={(checked) => {
-                                const newSkills = checked
-                                    ? [...selectedSkills, skill]
-                                    : selectedSkills.filter((s) => s !== skill);
-                                setValue('skills', newSkills, { shouldValidate: true });
-                                }}
-                            />
-                            <Label htmlFor={skill} className="font-normal">{skill}</Label>
-                            </div>
-                        ))}
-                        </div>
-                        <div className="flex items-center space-x-2 pt-4">
-                            <Input 
-                                placeholder="Other skill..."
-                                value={customSkill}
-                                onChange={(e) => setCustomSkill(e.target.value)}
-                            />
-                            <Button type="button" variant="outline" size="icon" onClick={handleAddCustomSkill}>
-                                <PlusCircle className="h-4 w-4" />
-                            </Button>
-                        </div>
-                        {errors.skills && (
-                        <p className="text-sm text-destructive">{errors.skills.message}</p>
-                        )}
-                    </div>
-                  )
                 )
               )}
 
