@@ -87,15 +87,14 @@ const summarizeWeakTopicsFlow = ai.defineFlow(
     outputSchema: SummarizeWeakTopicsOutputSchema,
   },
   async ({ weakTopics }) => {
-    const summaries = await Promise.all(
-      weakTopics.map(async (topic) => {
-        const { output } = await summarizePrompt({ topic });
-        return {
-          topic: topic,
-          summary: output || 'Could not generate a summary for this topic.',
-        };
-      })
-    );
+    const summaries: z.infer<typeof SummaryItemSchema>[] = [];
+    for (const topic of weakTopics) {
+      const { output } = await summarizePrompt({ topic });
+      summaries.push({
+        topic: topic,
+        summary: output || 'Could not generate a summary for this topic.',
+      });
+    }
     return { summaries };
   }
 );
