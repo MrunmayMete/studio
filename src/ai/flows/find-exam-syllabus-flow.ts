@@ -25,6 +25,7 @@ const searchGoogle = ai.defineTool(
     console.log(`Simulating Google search for: ${input.query}`);
     if (input.query.toLowerCase().includes('comptia a+')) {
       const mockSyllabus = {
+        isValid: true,
         topics: [
             "Hardware",
             "Networking",
@@ -38,9 +39,10 @@ const searchGoogle = ai.defineTool(
       };
       return JSON.stringify(mockSyllabus);
     }
-    // Fallback for other exams
+    // Fallback for invalid/unknown exams
     const fallbackSyllabus = {
-        topics: ["Core Concepts", "Advanced Topics", "Practical Application", "Troubleshooting", "Best Practices"]
+        isValid: false,
+        topics: []
     }
     return JSON.stringify(fallbackSyllabus);
   }
@@ -65,9 +67,9 @@ export async function findExamSyllabus(
 const findSyllabusPrompt = ai.definePrompt({
   name: 'findSyllabusPrompt',
   tools: [searchGoogle],
-  input: { schema: FindExamSyllabusInputSchema },
-  output: { schema: FindExamSyllabusOutputSchema },
-  prompt: `Find the official syllabus for the exam named "{{examName}}". Use the searchGoogle tool with a query like "official syllabus for {{examName}} exam". From the search results, extract the main topics or sections of the syllabus. Return only the list of topics.`,
+  input: { schema: z.object({ examName: z.string() })},
+  output: { schema: z.string().describe("A JSON string containing a boolean 'isValid' and an array of 'topics'.") },
+  prompt: `First, verify if "{{examName}}" is a valid, recognized exam by using the searchGoogle tool. Then, if it is valid, find the official syllabus for it. From the search results, extract the main topics or sections of the syllabus. Return a JSON string containing a boolean 'isValid' and the array of topics. If the exam is not valid, return 'isValid' as false and an empty topics array.`,
 });
 
 const findExamSyllabusFlow = ai.defineFlow(
@@ -77,22 +79,32 @@ const findExamSyllabusFlow = ai.defineFlow(
     outputSchema: FindExamSyllabusOutputSchema,
   },
   async ({ examName }) => {
+    // The prompt now handles verification and extraction in one step.
     const { output } = await findSyllabusPrompt({ examName });
+    
     if (output) {
-        return output;
+        try {
+            const parsedResult = JSON.parse(output);
+            if (parsedResult.isValid && parsedResult.topics && Array.isArray(parsedResult.topics)) {
+                return { topics: parsedResult.topics };
+            }
+        } catch (e) {
+            console.error("Failed to parse prompt output", e);
+        }
     }
-
-    // Fallback logic in case the prompt doesn't extract it correctly
+    
+    // Fallback if prompt fails
+    console.log("Prompt failed, using direct tool call fallback.");
     const searchResult = await searchGoogle({ query: `official syllabus for ${examName} exam` });
-    try {
+     try {
         const parsedResult = JSON.parse(searchResult);
-        if (parsedResult.topics && Array.isArray(parsedResult.topics)) {
+        if (parsedResult.isValid && parsedResult.topics && Array.isArray(parsedResult.topics)) {
             return { topics: parsedResult.topics };
         }
     } catch (e) {
-        console.error("Failed to parse search result", e);
+        console.error("Failed to parse search result in fallback", e);
     }
-    
-    return { topics: [] };
+
+    return { topics: [] }; // Return empty topics if verification fails or an error occurs
   }
 );

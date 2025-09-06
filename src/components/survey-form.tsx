@@ -147,27 +147,37 @@ export function SurveyForm() {
 
   const nextStep = async () => {
     const allFields: (keyof SurveyFormValues)[][] = [
-        ['professionalStatus', 'otherProfessionalStatus'],
-        ['isPreparingForExam', 'examName'],
-        ['syllabusProficiency'], 
-        ['goals'],
-        ['academicBackground'], 
-        ['motivation'], 
-        ['timeAvailability'], 
-        ['competency'],
+        ['professionalStatus', 'otherProfessionalStatus'], // 0
+        ['isPreparingForExam', 'examName'], // 1
+        ['syllabusProficiency'], // 2
+        ['goals'], // 3
+        ['academicBackground'], // 4
+        ['motivation'], // 5
+        ['timeAvailability'], // 6
+        ['competency'], // 7
     ];
     
     const fieldsToValidate = allFields[currentStep];
     const isValid = await trigger(fieldsToValidate);
 
     if (isValid) {
-      // AI call after exam name step
       if (currentStep === 1 && getValues('isPreparingForExam') === 'yes') {
         setIsFetching(true);
         try {
           const examName = getValues('examName');
           if (examName) {
             const result = await findExamSyllabus({ examName });
+            if (result.topics.length === 0) {
+              toast({
+                variant: 'destructive',
+                title: 'Exam Not Found',
+                description: "We couldn't find a syllabus for that exam. Please check for typos or add skills manually on the next screen."
+              });
+              setIdentifiedSkills([]);
+              // Skip to goal setting if syllabus not found
+              setCurrentStep(3);
+              return;
+            }
             setIdentifiedSkills(result.topics);
             const initialProficiency: Record<string, number> = {};
             result.topics.forEach(topic => {
@@ -180,7 +190,7 @@ export function SurveyForm() {
           toast({
             variant: 'destructive',
             title: 'Could not fetch syllabus',
-            description: 'There was an error finding the syllabus. Please add skills manually.'
+            description: 'There was an error finding the syllabus. Please check your connection or add skills manually.'
           });
           setIdentifiedSkills([]);
         } finally {
@@ -190,9 +200,8 @@ export function SurveyForm() {
 
       if (currentStep < steps.length - 1) {
         let nextStepIndex = currentStep + 1;
-        // Skip skill rating step (index 2) if not preparing for an exam
         if (currentStep === 1 && getValues('isPreparingForExam') === 'no') {
-            nextStepIndex = 3; // Skip to "Your Goal"
+            nextStepIndex = 3; 
         }
         setCurrentStep(nextStepIndex);
       }
@@ -202,7 +211,7 @@ export function SurveyForm() {
   const prevStep = () => {
     let prevStepIndex = currentStep - 1;
     if (currentStep === 3 && getValues('isPreparingForExam') === 'no') {
-        prevStepIndex = 1; // Go back to exam question from goal
+        prevStepIndex = 1;
     }
     setCurrentStep(prevStepIndex);
   }
@@ -304,7 +313,7 @@ export function SurveyForm() {
                   <div className="flex flex-col items-center justify-center h-full">
                     <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     <p className="mt-4 text-muted-foreground">
-                        Finding syllabus...
+                        Verifying exam and finding syllabus...
                     </p>
                   </div>
                 ) : (
