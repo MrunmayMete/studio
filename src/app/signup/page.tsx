@@ -36,8 +36,8 @@ export default function SignupPage() {
                 name: name,
                 email: firebaseUser.email!,
                 role: 'learner',
-                age: age,
-                jobProfile: jobProfile,
+                ...(age && { age }),
+                ...(jobProfile && { jobProfile }),
             };
 
             await setDoc(doc(db, 'users', firebaseUser.uid), newUser);
