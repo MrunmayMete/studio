@@ -1,9 +1,9 @@
-
 'use client';
 
 import type { User, SurveyData, AssessmentResult, ForumPost } from '@/lib/types';
 import { createContext, useState, ReactNode, useEffect } from 'react';
-import { DUMMY_FORUM_POSTS } from '@/lib/dummy-data';
+import { DUMMY_FORUM_POSTS, DUMMY_CONTENT_LIBRARY } from '@/lib/dummy-data';
+import type { Content } from '@/lib/types';
 
 interface AppContextType {
   user: User | null;
@@ -16,6 +16,10 @@ interface AppContextType {
   saveAssessmentResult: (data: AssessmentResult) => void;
   forumPosts: ForumPost[];
   setForumPosts: (posts: ForumPost[]) => void;
+  contentLibrary: Content[];
+  addContent: (content: Omit<Content, 'id'>) => void;
+  completedContent: string[];
+  toggleCompleteContent: (contentId: string) => void;
 }
 
 export const AppContext = createContext<AppContextType | null>(null);
@@ -26,31 +30,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [surveyData, setSurveyData] = useState<SurveyData | null>(null);
   const [assessmentResult, setAssessmentResult] = useState<AssessmentResult | null>(null);
   const [forumPosts, setForumPosts] = useState<ForumPost[]>(DUMMY_FORUM_POSTS);
+  const [contentLibrary, setContentLibrary] = useState<Content[]>(DUMMY_CONTENT_LIBRARY);
+  const [completedContent, setCompletedContent] = useState<string[]>([]);
 
   useEffect(() => {
-    // Mock loading and session check
     try {
-      const storedUser = localStorage.getItem('skill-surge-user');
+      const storedUser = sessionStorage.getItem('skill-surge-user');
       if (storedUser) {
         setUser(JSON.parse(storedUser));
       }
     } catch (error) {
-        console.error("Could not parse user from localStorage", error);
-        localStorage.removeItem('skill-surge-user');
+        console.error("Could not parse user from sessionStorage", error);
+        sessionStorage.removeItem('skill-surge-user');
     }
     setLoading(false);
   }, []);
 
   const login = (userData: User) => {
     setUser(userData);
-    localStorage.setItem('skill-surge-user', JSON.stringify(userData));
+    sessionStorage.setItem('skill-surge-user', JSON.stringify(userData));
   };
 
   const logout = () => {
     setUser(null);
     setSurveyData(null);
     setAssessmentResult(null);
-    localStorage.removeItem('skill-surge-user');
+    setCompletedContent([]);
+    sessionStorage.removeItem('skill-surge-user');
   };
 
   const saveSurveyData = (data: SurveyData) => {
@@ -59,6 +65,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const saveAssessmentResult = (result: AssessmentResult) => {
     setAssessmentResult(result);
+  };
+
+  const addContent = (content: Omit<Content, 'id'>) => {
+    const newContent = { ...content, id: `c${Date.now()}`, level: 'Beginner' as const };
+    setContentLibrary(prev => [...prev, newContent]);
+  };
+
+  const toggleCompleteContent = (contentId: string) => {
+    setCompletedContent(prev => 
+      prev.includes(contentId) 
+        ? prev.filter(id => id !== contentId)
+        : [...prev, contentId]
+    );
   };
 
   return (
@@ -74,6 +93,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         saveAssessmentResult,
         forumPosts,
         setForumPosts,
+        contentLibrary,
+        addContent,
+        completedContent,
+        toggleCompleteContent,
       }}
     >
       {children}

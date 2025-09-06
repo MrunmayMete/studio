@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -6,37 +5,53 @@ import { useForm, SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
-import { Book, BrainCircuit, ChevronLeft, Clock, GraduationCap, PersonStanding, Sparkles, Target } from 'lucide-react';
+import {
+  Book,
+  ChevronLeft,
+  Clock,
+  GraduationCap,
+  Sparkles,
+  Target,
+  Loader2,
+  ListTodo,
+} from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAppContext } from '@/lib/hooks';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import type { SurveyData } from '@/lib/types';
+import { identifySkills } from '@/ai/flows/skill-identification-flow';
+import { Checkbox } from './ui/checkbox';
 
 const surveySchema = z.object({
-  domain: z.string().min(3, { message: 'Please enter a subject or domain.' }),
+  goals: z.string().min(10, { message: 'Please describe your learning goal in more detail.' }),
   academicBackground: z.string().min(3, { message: 'Please enter your academic background.' }),
-  goals: z.enum(['exam', 'job', 'personal']),
-  role: z.enum(['k12', 'highered', 'vocational', 'workforce']),
   timeAvailability: z.string().nonempty({ message: 'Please select your time availability.' }),
   motivation: z.string().min(10, { message: 'Please describe your motivation.' }),
-  obstacles: z.string().min(10, { message: 'Please describe potential obstacles.' }),
   competency: z.enum(['Beginner', 'Intermediate', 'Expert']),
+  skills: z.array(z.string()).optional(),
 });
 
 type SurveyFormValues = z.infer<typeof surveySchema>;
 
 const steps = [
-  { id: 'step1', title: 'Your Focus', icon: <Target /> },
-  { id: 'step2', title: 'Your Background', icon: <Book /> },
-  { id: 'step3', title: 'Your Context', icon: <PersonStanding /> },
+  { id: 'step1', title: 'Your Goal', icon: <Target /> },
+  { id: 'step2', title: 'Relevant Skills', icon: <ListTodo /> },
+  { id: 'step3', title: 'Your Background', icon: <Book /> },
   { id: 'step4', title: 'Motivation', icon: <Sparkles /> },
   { id: 'step5', title: 'Commitment', icon: <Clock /> },
   { id: 'step6', title: 'Skill Level', icon: <GraduationCap /> },
@@ -44,12 +59,25 @@ const steps = [
 
 export function SurveyForm() {
   const [currentStep, setCurrentStep] = useState(0);
+  const [isFetchingSkills, setIsFetchingSkills] = useState(false);
+  const [identifiedSkills, setIdentifiedSkills] = useState<string[]>([]);
   const { saveSurveyData } = useAppContext();
   const router = useRouter();
   const { toast } = useToast();
 
-  const { register, handleSubmit, trigger, watch, setValue, formState: { errors } } = useForm<SurveyFormValues>({
+  const {
+    register,
+    handleSubmit,
+    trigger,
+    watch,
+    setValue,
+    getValues,
+    formState: { errors },
+  } = useForm<SurveyFormValues>({
     resolver: zodResolver(surveySchema),
+    defaultValues: {
+      skills: [],
+    },
   });
 
   const processSubmit: SubmitHandler<SurveyFormValues> = (data) => {
@@ -63,22 +91,42 @@ export function SurveyForm() {
 
   const nextStep = async () => {
     const fieldsPerStep: (keyof SurveyFormValues)[][] = [
-      ['domain', 'goals'],
+      ['goals'],
+      ['skills'],
       ['academicBackground'],
-      ['role'],
-      ['motivation', 'obstacles'],
+      ['motivation'],
       ['timeAvailability'],
       ['competency'],
     ];
     const fields = fieldsPerStep[currentStep];
     const isValid = await trigger(fields);
-    
-    if (isValid && currentStep < steps.length - 1) {
-      setCurrentStep(prev => prev + 1);
+
+    if (isValid) {
+      if (currentStep === 0) { // After 'Your Goal' step
+        setIsFetchingSkills(true);
+        try {
+          const goals = getValues('goals');
+          const result = await identifySkills({ goal: goals });
+          setIdentifiedSkills(result.skills);
+        } catch (error) {
+          console.error("Failed to fetch skills", error);
+          toast({
+            variant: 'destructive',
+            title: 'Could not fetch skills',
+            description: 'There was an error identifying skills for your goal. Please proceed.'
+          });
+          setIdentifiedSkills([]);
+        } finally {
+          setIsFetchingSkills(false);
+        }
+      }
+      if (currentStep < steps.length - 1) {
+        setCurrentStep((prev) => prev + 1);
+      }
     }
   };
 
-  const prevStep = () => setCurrentStep(prev => prev - 1);
+  const prevStep = () => setCurrentStep((prev) => prev - 1);
   const progress = ((currentStep + 1) / steps.length) * 100;
 
   return (
@@ -86,7 +134,9 @@ export function SurveyForm() {
       <CardHeader>
         <Progress value={progress} className="mb-4" />
         <div className="flex items-center space-x-4">
-          <div className="bg-primary/10 text-primary p-3 rounded-full">{steps[currentStep].icon}</div>
+          <div className="rounded-full bg-primary/10 p-3 text-primary">
+            {steps[currentStep].icon}
+          </div>
           <div>
             <CardTitle className="text-2xl">{steps[currentStep].title}</CardTitle>
           </div>
@@ -103,64 +153,91 @@ export function SurveyForm() {
               transition={{ duration: 0.3 }}
             >
               {currentStep === 0 && (
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="domain">Subject/Domain of Interest</Label>
-                    <Input id="domain" placeholder="e.g., Electrical Engineering" {...register('domain')} />
-                    {errors.domain && <p className="text-sm text-destructive">{errors.domain.message}</p>}
-                  </div>
-                   <div className="space-y-2">
-                    <Label>Primary Goal</Label>
-                    <RadioGroup onValueChange={(v) => setValue('goals', v as any)} className="flex gap-4">
-                        <Label htmlFor="exam" className="flex items-center gap-2 border rounded-md p-3 w-full hover:bg-accent/50 [&:has([data-state=checked])]:border-primary"><RadioGroupItem value="exam" id="exam"/> Job Prep</Label>
-                        <Label htmlFor="job" className="flex items-center gap-2 border rounded-md p-3 w-full hover:bg-accent/50 [&:has([data-state=checked])]:border-primary"><RadioGroupItem value="job" id="job"/> Exam</Label>
-                        <Label htmlFor="personal" className="flex items-center gap-2 border rounded-md p-3 w-full hover:bg-accent/50 [&:has([data-state=checked])]:border-primary"><RadioGroupItem value="personal" id="personal"/> Personal</Label>
-                    </RadioGroup>
-                    {errors.goals && <p className="text-sm text-destructive">{errors.goals.message}</p>}
-                  </div>
+                <div className="space-y-2">
+                  <Label htmlFor="goals">What is your primary learning goal?</Label>
+                  <Textarea
+                    id="goals"
+                    placeholder="e.g., Become a proficient web developer, Master digital marketing..."
+                    {...register('goals')}
+                    className="min-h-[100px]"
+                  />
+                  {errors.goals && (
+                    <p className="text-sm text-destructive">{errors.goals.message}</p>
+                  )}
                 </div>
               )}
+
               {currentStep === 1 && (
+                isFetchingSkills ? (
+                  <div className="flex flex-col items-center justify-center h-full">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    <p className="mt-4 text-muted-foreground">Identifying key skills for your goal...</p>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <Label>Select the skills most relevant to you</Label>
+                    <CardDescription>We've identified these skills based on your goal. Choose the ones you want to focus on.</CardDescription>
+                    <div className="grid grid-cols-2 gap-4 pt-4">
+                      {identifiedSkills.map((skill) => (
+                        <div key={skill} className="flex items-center space-x-2">
+                          <Checkbox
+                            id={skill}
+                            value={skill}
+                            onCheckedChange={(checked) => {
+                              const currentSkills = getValues('skills') || [];
+                              const newSkills = checked
+                                ? [...currentSkills, skill]
+                                : currentSkills.filter((s) => s !== skill);
+                              setValue('skills', newSkills, { shouldValidate: true });
+                            }}
+                          />
+                          <Label htmlFor={skill} className="font-normal">{skill}</Label>
+                        </div>
+                      ))}
+                    </div>
+                     {errors.skills && (
+                      <p className="text-sm text-destructive">{errors.skills.message}</p>
+                    )}
+                  </div>
+                )
+              )}
+
+              {currentStep === 2 && (
                 <div className="space-y-2">
                   <Label htmlFor="academicBackground">Academic Background</Label>
-                  <Input id="academicBackground" placeholder="e.g., B.S. in Computer Science" {...register('academicBackground')} />
-                  {errors.academicBackground && <p className="text-sm text-destructive">{errors.academicBackground.message}</p>}
+                  <Input
+                    id="academicBackground"
+                    placeholder="e.g., B.S. in Computer Science"
+                    {...register('academicBackground')}
+                  />
+                  {errors.academicBackground && (
+                    <p className="text-sm text-destructive">{errors.academicBackground.message}</p>
+                  )}
                 </div>
               )}
-              {currentStep === 2 && (
-                 <div className="space-y-2">
-                    <Label>Which best describes you?</Label>
-                    <Select onValueChange={(v) => setValue('role', v as any)}>
-                        <SelectTrigger><SelectValue placeholder="Select your role..." /></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="k12">K-12 Student</SelectItem>
-                            <SelectItem value="highered">Higher Education Student</SelectItem>
-                            <SelectItem value="vocational">Vocational Learner</SelectItem>
-                            <SelectItem value="workforce">Workforce Professional</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    {errors.role && <p className="text-sm text-destructive">{errors.role.message}</p>}
-                </div>
-              )}
+              
               {currentStep === 3 && (
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="motivation">What is your motivation to learn?</Label>
-                    <Textarea id="motivation" placeholder="e.g., To get a promotion at my current job..." {...register('motivation')} />
-                    {errors.motivation && <p className="text-sm text-destructive">{errors.motivation.message}</p>}
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="obstacles">What are your potential obstacles?</Label>
-                    <Textarea id="obstacles" placeholder="e.g., Finding enough time to study after work..." {...register('obstacles')} />
-                    {errors.obstacles && <p className="text-sm text-destructive">{errors.obstacles.message}</p>}
-                  </div>
+                <div className="space-y-2">
+                  <Label htmlFor="motivation">What is your motivation to learn?</Label>
+                  <Textarea
+                    id="motivation"
+                    placeholder="e.g., To get a promotion at my current job..."
+                    {...register('motivation')}
+                    className="min-h-[100px]"
+                  />
+                  {errors.motivation && (
+                    <p className="text-sm text-destructive">{errors.motivation.message}</p>
+                  )}
                 </div>
               )}
+              
               {currentStep === 4 && (
                 <div className="space-y-2">
                   <Label>How much time can you commit per week?</Label>
-                  <Select onValueChange={(v) => setValue('timeAvailability', v)}>
-                    <SelectTrigger><SelectValue placeholder="Select time availability" /></SelectTrigger>
+                  <Select onValueChange={(v) => setValue('timeAvailability', v, { shouldValidate: true })} defaultValue={watch('timeAvailability')}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select time availability" />
+                    </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="< 2 hours">Less than 2 hours</SelectItem>
                       <SelectItem value="2-5 hours">2-5 hours</SelectItem>
@@ -168,35 +245,66 @@ export function SurveyForm() {
                       <SelectItem value="10+ hours">10+ hours</SelectItem>
                     </SelectContent>
                   </Select>
-                  {errors.timeAvailability && <p className="text-sm text-destructive">{errors.timeAvailability.message}</p>}
+                  {errors.timeAvailability && (
+                    <p className="text-sm text-destructive">{errors.timeAvailability.message}</p>
+                  )}
                 </div>
               )}
-               {currentStep === 5 && (
+
+              {currentStep === 5 && (
                 <div className="space-y-2">
                   <Label>Self-assessed Competency</Label>
-                  <RadioGroup onValueChange={(v) => setValue('competency', v as any)} className="grid grid-cols-3 gap-4">
-                    <Label htmlFor="Beginner" className="p-4 border rounded-md text-center hover:bg-accent/50 [&:has([data-state=checked])]:border-primary"><RadioGroupItem value="Beginner" id="Beginner" className="sr-only"/>Beginner</Label>
-                    <Label htmlFor="Intermediate" className="p-4 border rounded-md text-center hover:bg-accent/50 [&:has([data-state=checked])]:border-primary"><RadioGroupItem value="Intermediate" id="Intermediate" className="sr-only"/>Intermediate</Label>
-                    <Label htmlFor="Expert" className="p-4 border rounded-md text-center hover:bg-accent/50 [&:has([data-state=checked])]:border-primary"><RadioGroupItem value="Expert" id="Expert" className="sr-only"/>Expert</Label>
+                  <RadioGroup
+                    onValueChange={(v) => setValue('competency', v as any, { shouldValidate: true })}
+                    defaultValue={watch('competency')}
+                    className="grid grid-cols-3 gap-4"
+                  >
+                    <Label
+                      htmlFor="Beginner"
+                      className="cursor-pointer rounded-md border p-4 text-center hover:bg-accent/50 [&:has([data-state=checked])]:border-primary"
+                    >
+                      <RadioGroupItem value="Beginner" id="Beginner" className="sr-only" />
+                      Beginner
+                    </Label>
+                    <Label
+                      htmlFor="Intermediate"
+                      className="cursor-pointer rounded-md border p-4 text-center hover:bg-accent/50 [&:has([data-state=checked])]:border-primary"
+                    >
+                      <RadioGroupItem value="Intermediate" id="Intermediate" className="sr-only" />
+                      Intermediate
+                    </Label>
+                    <Label
+                      htmlFor="Expert"
+                      className="cursor-pointer rounded-md border p-4 text-center hover:bg-accent/50 [&:has([data-state=checked])]:border-primary"
+                    >
+                      <RadioGroupItem value="Expert" id="Expert" className="sr-only" />
+                      Expert
+                    </Label>
                   </RadioGroup>
-                  {errors.competency && <p className="text-sm text-destructive">{errors.competency.message}</p>}
+                  {errors.competency && (
+                    <p className="text-sm text-destructive">{errors.competency.message}</p>
+                  )}
                 </div>
               )}
             </motion.div>
           </AnimatePresence>
         </CardContent>
         <CardFooter className="flex justify-between">
-          <Button type="button" variant="outline" onClick={prevStep} disabled={currentStep === 0}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={prevStep}
+            disabled={currentStep === 0 || isFetchingSkills}
+          >
             <ChevronLeft className="mr-2 h-4 w-4" /> Previous
           </Button>
           {currentStep < steps.length - 1 ? (
-            <Button type="button" onClick={nextStep}>
+            <Button type="button" onClick={nextStep} disabled={isFetchingSkills}>
+              {isFetchingSkills && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Next
             </Button>
           ) : (
-            <Button type="submit">
-              Finish & Get Assessed
-            </Button>
+            <Button type="submit">Finish & Get Assessed</Button>
           )}
         </CardFooter>
       </form>

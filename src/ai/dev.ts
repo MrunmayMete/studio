@@ -4,3 +4,4 @@ config();
 import '@/ai/flows/personalized-content-recommendations.ts';
 import '@/ai/flows/initial-content-selection-prompt.ts';
 import '@/ai/flows/skill-identification-flow.ts';
+import '@/ai/flows/generate-assessment-flow.ts';

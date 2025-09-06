@@ -1,4 +1,3 @@
-
 export interface User {
   id: string;
   name: string;
@@ -8,14 +7,12 @@ export interface User {
 }
 
 export interface SurveyData {
-  domain: string;
+  goals: string;
   academicBackground: string;
-  goals: 'exam' | 'job' | 'personal';
-  role: 'k12' | 'highered' | 'vocational' | 'workforce';
   timeAvailability: string;
   motivation: string;
-  obstacles: string;
   competency: 'Beginner' | 'Intermediate' | 'Expert';
+  skills?: string[];
 }
 
 export interface AssessmentResult {
@@ -29,7 +26,7 @@ export interface Content {
   title: string;
   description: string;
   level: 'Beginner' | 'Intermediate' | 'Expert';
-  url?: string; // for videos/blogs
+  duration?: number;
 }
 
 export interface ForumPost {
