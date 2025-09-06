@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -36,6 +37,12 @@ export default function AssessmentPage() {
   const [score, setScore] = useState(0);
 
   useEffect(() => {
+    // Redirect if user is not logged in
+    if (!user) {
+      router.push('/login');
+      return;
+    }
+
     if (!surveyData?.goals) {
       toast({
         variant: 'destructive',
@@ -66,7 +73,7 @@ export default function AssessmentPage() {
     };
 
     fetchAssessment();
-  }, [surveyData, router, toast]);
+  }, [user, surveyData, router, toast]);
 
   const handleAnswerChange = (questionId: string, value: string) => {
     setAnswers((prev) => ({ ...prev, [questionId]: value }));
@@ -96,10 +103,13 @@ export default function AssessmentPage() {
     setSubmitted(true);
   };
 
-  if (!user) {
-    // This should be handled by layout, but as a fallback
-    router.push('/login');
-    return null;
+  // Render nothing or a loader while redirecting or loading initial data
+  if (!user || !surveyData) {
+    return (
+        <div className="flex min-h-screen items-center justify-center bg-background p-4">
+             <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+    )
   }
 
   return (
