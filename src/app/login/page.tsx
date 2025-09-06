@@ -7,17 +7,17 @@ import { Label } from '@/components/ui/label';
 import { useAppContext } from '@/lib/hooks';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FormEvent } from 'react';
+import { FormEvent, useState } from 'react';
 import { BrainCircuit } from 'lucide-react';
 
 export default function LoginPage() {
   const { login } = useAppContext();
   const router = useRouter();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('password');
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const email = formData.get('email') as string;
     
     // Mock login
     login({ name: email.split('@')[0], email });
@@ -48,11 +48,11 @@ export default function LoginPage() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" name="email" type="email" placeholder="learner@example.com" required />
+              <Input id="email" name="email" type="email" placeholder="learner@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
-              <Input id="password" name="password" type="password" required defaultValue="password" />
+              <Input id="password" name="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
              <Button type="submit" className="w-full">
               Sign In
