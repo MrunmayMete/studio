@@ -13,7 +13,7 @@ export default function Home() {
   useEffect(() => {
     if (!loading) {
       if (user) {
-        router.replace('/dashboard');
+        router.replace('/dashboard/my-learning');
       } else {
         router.replace('/login');
       }

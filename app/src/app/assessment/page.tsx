@@ -131,7 +131,7 @@ export default function AssessmentPage() {
   };
   
   const handleProceed = () => {
-      router.push('/dashboard');
+      router.push('/dashboard/my-learning');
   }
 
   if (!user || !surveyData) {

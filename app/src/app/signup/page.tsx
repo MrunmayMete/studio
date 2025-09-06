@@ -27,7 +27,7 @@ export default function SignupPage() {
             password, // In a real app, never store plain text passwords
         };
         login(newUser);
-        router.push('/dashboard');
+        router.push('/survey');
     };
     
   return (
