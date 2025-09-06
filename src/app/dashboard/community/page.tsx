@@ -9,7 +9,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, LabelList } from 'recharts';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Users2, BarChart3, Trophy, MessageSquare } from 'lucide-react';
+import { Users2, BarChart3, Trophy, MessageSquare, Search } from 'lucide-react';
 
 const progressData = [
   { name: 'Your Progress', modules: 8, studyTime: 24, fill: 'hsl(var(--primary))' },
@@ -44,7 +44,7 @@ export default function CommunityPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-6">
             <Card>
-                <CardHeader className="flex flex-row items-center justify-between">
+                <CardHeader>
                     <div className="flex items-center gap-4">
                         <Users2 className="h-8 w-8 text-primary"/>
                         <div>
@@ -52,9 +52,8 @@ export default function CommunityPage() {
                             <CardDescription>23 Members Online</CardDescription>
                         </div>
                     </div>
-                    <Button>View Circle</Button>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="space-y-4">
                     <div className="flex -space-x-2 overflow-hidden">
                         {[...Array(7)].map((_, i) => (
                            <Avatar key={i}>
@@ -62,6 +61,13 @@ export default function CommunityPage() {
                                 <AvatarFallback>P{i}</AvatarFallback>
                            </Avatar>
                         ))}
+                         <Avatar>
+                            <AvatarFallback>+16</AvatarFallback>
+                        </Avatar>
+                    </div>
+                    <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                        <Input placeholder="Search members..." className="pl-10" />
                     </div>
                 </CardContent>
             </Card>
