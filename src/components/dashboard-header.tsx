@@ -29,7 +29,7 @@ export function DashboardHeader() {
   const navItems = [
     { href: '/dashboard', label: 'Dashboard', icon: Home },
     { href: '/dashboard/my-progress', label: 'My Progress', icon: BarChart3 },
-    { href: '/forum', label: 'Forum', icon: MessageSquare },
+    { href: '/dashboard/community', label: 'Community', icon: Users },
   ];
 
   return (
