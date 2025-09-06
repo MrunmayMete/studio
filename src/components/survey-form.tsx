@@ -16,7 +16,13 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
 import {
@@ -30,6 +36,7 @@ import {
   ListTodo,
   Briefcase,
   PlusCircle,
+  FileText,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAppContext } from '@/lib/hooks';
@@ -37,12 +44,17 @@ import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import type { SurveyData } from '@/lib/types';
 import { identifySkills } from '@/ai/flows/skill-identification-flow';
+import { findExamSyllabus } from '@/ai/flows/find-exam-syllabus-flow';
 import { Checkbox } from './ui/checkbox';
+import { Slider } from './ui/slider';
 
 const surveySchema = z.object({
   professionalStatus: z.enum(['Student', 'Working Professional', 'Freelancer', 'Other']),
   otherProfessionalStatus: z.string().optional(),
   goals: z.string().min(10, { message: 'Please describe your learning goal in more detail.' }),
+  isPreparingForExam: z.enum(['yes', 'no']),
+  examName: z.string().optional(),
+  syllabusProficiency: z.record(z.number()).optional(),
   academicBackground: z.string().min(3, { message: 'Please enter your academic background.' }),
   timeAvailability: z.string().nonempty({ message: 'Please select your time availability.' }),
   motivation: z.string().min(10, { message: 'Please describe your motivation.' }),
@@ -56,6 +68,14 @@ const surveySchema = z.object({
 }, {
     message: "Please specify your status",
     path: ['otherProfessionalStatus'],
+}).refine(data => {
+    if (data.isPreparingForExam === 'yes') {
+        return !!data.examName && data.examName.length > 2;
+    }
+    return true;
+}, {
+    message: "Please enter the name of the exam",
+    path: ['examName']
 });
 
 
@@ -64,16 +84,17 @@ type SurveyFormValues = z.infer<typeof surveySchema>;
 const steps = [
   { id: 'step1', title: 'Your Role', icon: <Briefcase /> },
   { id: 'step2', title: 'Your Goal', icon: <Target /> },
-  { id: 'step3', title: 'Relevant Skills', icon: <ListTodo /> },
-  { id: 'step4', title: 'Your Background', icon: <Book /> },
-  { id: 'step5', title: 'Motivation', icon: <Sparkles /> },
-  { id: 'step6', title: 'Commitment', icon: <Clock /> },
-  { id: 'step7', title: 'Skill Level', icon: <GraduationCap /> },
+  { id: 'step3', title: 'Exam Preparation', icon: <FileText /> },
+  { id: 'step4', title: 'Rate Your Skills', icon: <ListTodo /> },
+  { id: 'step5', title: 'Your Background', icon: <Book /> },
+  { id: 'step6', title: 'Motivation', icon: <Sparkles /> },
+  { id: 'step7', title: 'Commitment', icon: <Clock /> },
+  { id: 'step8', title: 'Skill Level', icon: <GraduationCap /> },
 ];
 
 export function SurveyForm() {
   const [currentStep, setCurrentStep] = useState(0);
-  const [isFetchingSkills, setIsFetchingSkills] = useState(false);
+  const [isFetching, setIsFetching] = useState(false);
   const [identifiedSkills, setIdentifiedSkills] = useState<string[]>([]);
   const [customSkill, setCustomSkill] = useState("");
   const { saveSurveyData } = useAppContext();
@@ -92,11 +113,14 @@ export function SurveyForm() {
     resolver: zodResolver(surveySchema),
     defaultValues: {
       skills: [],
+      syllabusProficiency: {},
     },
   });
 
   const professionalStatus = watch('professionalStatus');
   const selectedSkills = watch('skills') || [];
+  const isPreparingForExam = watch('isPreparingForExam');
+  const syllabusProficiency = watch('syllabusProficiency') || {};
 
   const handleAddCustomSkill = () => {
     if (customSkill.trim() && !identifiedSkills.includes(customSkill.trim()) && !selectedSkills.includes(customSkill.trim())) {
@@ -125,18 +149,43 @@ export function SurveyForm() {
     const fieldsPerStep: (keyof SurveyFormValues)[][] = [
       ['professionalStatus', 'otherProfessionalStatus'],
       ['goals'],
-      ['skills'],
+      ['isPreparingForExam', 'examName'],
+      ['skills', 'syllabusProficiency'],
       ['academicBackground'],
       ['motivation'],
       ['timeAvailability'],
       ['competency'],
     ];
+
+    // Adjust step indices if not preparing for exam
+    const isExamPath = getValues('isPreparingForExam') === 'yes';
+    let stepIndex = currentStep;
+    if (!isExamPath && stepIndex >= 3) { // After exam question
+       // Map non-exam path steps to their fields
+       const nonExamStepMap: (keyof SurveyFormValues)[][] = [
+           [], // skills
+           ['academicBackground'],
+           ['motivation'],
+           ['timeAvailability'],
+           ['competency'],
+       ]
+       stepIndex = currentStep - 1; // a step is skipped
+       const fields = nonExamStepMap[stepIndex];
+       const isValid = await trigger(fields);
+       if (isValid) {
+            if (currentStep < steps.length - 1) {
+                 setCurrentStep((prev) => prev + 1);
+            }
+       }
+       return;
+    }
+
     const fields = fieldsPerStep[currentStep];
     const isValid = await trigger(fields);
 
     if (isValid) {
-      if (currentStep === 1) { // After 'Your Goal' step
-        setIsFetchingSkills(true);
+      if (currentStep === 1) { // After 'Your Goal'
+        setIsFetching(true);
         try {
           const goals = getValues('goals');
           const result = await identifySkills({ goal: goals });
@@ -146,21 +195,60 @@ export function SurveyForm() {
           toast({
             variant: 'destructive',
             title: 'Could not fetch skills',
-            description: 'There was an error identifying skills for your goal. Please proceed.'
+            description: 'There was an error identifying skills. Please add them manually.'
           });
           setIdentifiedSkills([]);
         } finally {
-          setIsFetchingSkills(false);
+          setIsFetching(false);
         }
       }
+
+      if (currentStep === 2 && getValues('isPreparingForExam') === 'yes') { // After 'Exam Prep'
+        setIsFetching(true);
+        try {
+          const examName = getValues('examName');
+          if (examName) {
+            const result = await findExamSyllabus({ examName });
+            setIdentifiedSkills(result.topics);
+            const initialProficiency: Record<string, number> = {};
+            result.topics.forEach(topic => {
+                initialProficiency[topic] = 3;
+            });
+            setValue('syllabusProficiency', initialProficiency);
+          }
+        } catch (error) {
+          console.error("Failed to fetch syllabus", error);
+          toast({
+            variant: 'destructive',
+            title: 'Could not fetch syllabus',
+            description: 'There was an error finding the syllabus. Please add skills manually.'
+          });
+          setIdentifiedSkills([]);
+        } finally {
+          setIsFetching(false);
+        }
+      }
+
       if (currentStep < steps.length - 1) {
-        setCurrentStep((prev) => prev + 1);
+        let nextStepIndex = currentStep + 1;
+        // Skip skill rating step if not preparing for an exam
+        if (currentStep === 2 && getValues('isPreparingForExam') === 'no') {
+            nextStepIndex = 4; // Skip to "Your Background"
+        }
+        setCurrentStep(nextStepIndex);
       }
     }
   };
 
-  const prevStep = () => setCurrentStep((prev) => prev - 1);
-  const progress = ((currentStep + 1) / steps.length) * 100;
+  const prevStep = () => {
+    let prevStepIndex = currentStep - 1;
+    if (currentStep === 4 && getValues('isPreparingForExam') === 'no') {
+        prevStepIndex = 2; // Go back to exam question from background
+    }
+    setCurrentStep(prevStepIndex);
+  }
+
+  const progress = ((currentStep + 1) / (isPreparingForExam === 'no' ? steps.length - 1 : steps.length)) * 100;
 
   return (
     <Card className="w-full max-w-2xl shadow-2xl">
@@ -239,53 +327,110 @@ export function SurveyForm() {
               )}
 
               {currentStep === 2 && (
-                isFetchingSkills ? (
-                  <div className="flex flex-col items-center justify-center h-full">
-                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                    <p className="mt-4 text-muted-foreground">Identifying key skills for your goal...</p>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    <div>
-                        <Label>Select the skills most relevant to you</Label>
-                        <CardDescription>We've identified these skills based on your goal. Choose the ones you want to focus on, or add your own.</CardDescription>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4 pt-4">
-                      {identifiedSkills.map((skill) => (
-                        <div key={skill} className="flex items-center space-x-2">
-                          <Checkbox
-                            id={skill}
-                            value={skill}
-                            checked={selectedSkills.includes(skill)}
-                            onCheckedChange={(checked) => {
-                              const newSkills = checked
-                                ? [...selectedSkills, skill]
-                                : selectedSkills.filter((s) => s !== skill);
-                              setValue('skills', newSkills, { shouldValidate: true });
-                            }}
-                          />
-                          <Label htmlFor={skill} className="font-normal">{skill}</Label>
+                 <div className="space-y-4">
+                    <Label>Are you preparing for a specific exam?</Label>
+                    <RadioGroup
+                        onValueChange={(v) => setValue('isPreparingForExam', v as any, { shouldValidate: true })}
+                        defaultValue={isPreparingForExam}
+                        className="flex gap-4"
+                    >
+                        <Label htmlFor="exam-yes" className="cursor-pointer rounded-md border p-4 text-center hover:bg-accent/50 [&:has([data-state=checked])]:border-primary flex-1">
+                            <RadioGroupItem value="yes" id="exam-yes" className="sr-only" />
+                            Yes
+                        </Label>
+                         <Label htmlFor="exam-no" className="cursor-pointer rounded-md border p-4 text-center hover:bg-accent/50 [&:has([data-state=checked])]:border-primary flex-1">
+                            <RadioGroupItem value="no" id="exam-no" className="sr-only" />
+                            No
+                        </Label>
+                    </RadioGroup>
+                    {errors.isPreparingForExam && <p className="text-sm text-destructive">{errors.isPreparingForExam.message}</p>}
+
+                    {isPreparingForExam === 'yes' && (
+                        <div className="space-y-2 pt-4">
+                            <Label htmlFor="examName">Name of the Exam</Label>
+                            <Input id="examName" {...register('examName')} placeholder="e.g., CompTIA A+ Core 1" />
+                             {errors.examName && <p className="text-sm text-destructive">{errors.examName.message}</p>}
                         </div>
-                      ))}
-                    </div>
-                    <div className="flex items-center space-x-2 pt-4">
-                        <Input 
-                            placeholder="Other skill..."
-                            value={customSkill}
-                            onChange={(e) => setCustomSkill(e.target.value)}
-                        />
-                        <Button type="button" variant="outline" size="icon" onClick={handleAddCustomSkill}>
-                            <PlusCircle className="h-4 w-4" />
-                        </Button>
-                    </div>
-                     {errors.skills && (
-                      <p className="text-sm text-destructive">{errors.skills.message}</p>
                     )}
-                  </div>
-                )
+                 </div>
               )}
 
               {currentStep === 3 && (
+                isFetching ? (
+                  <div className="flex flex-col items-center justify-center h-full">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    <p className="mt-4 text-muted-foreground">
+                        {isPreparingForExam === 'yes' ? 'Finding syllabus...' : 'Identifying skills...'}
+                    </p>
+                  </div>
+                ) : (
+                  isPreparingForExam === 'yes' ? (
+                     <div className="space-y-6">
+                        <CardDescription>We found the following topics for your exam. Rate your confidence level in each.</CardDescription>
+                        {identifiedSkills.map(skill => (
+                            <div key={skill} className="space-y-2">
+                                <div className="flex justify-between items-center">
+                                    <Label>{skill}</Label>
+                                    <span className="text-sm font-medium text-primary">
+                                        {['', 'Novice', 'Beginner', 'Intermediate', 'Advanced', 'Expert'][syllabusProficiency[skill] || 0]}
+                                    </span>
+                                </div>
+                                <Slider
+                                    min={1}
+                                    max={5}
+                                    step={1}
+                                    value={[syllabusProficiency[skill] || 3]}
+                                    onValueChange={(value) => {
+                                        const newProficiency = { ...syllabusProficiency, [skill]: value[0] };
+                                        setValue('syllabusProficiency', newProficiency);
+                                    }}
+                                />
+                            </div>
+                        ))}
+                    </div>
+                  ) : (
+                     <div className="space-y-4">
+                        <div>
+                            <Label>Select the skills most relevant to you</Label>
+                            <CardDescription>We've identified these skills based on your goal. Choose the ones you want to focus on, or add your own.</CardDescription>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4 pt-4">
+                        {identifiedSkills.map((skill) => (
+                            <div key={skill} className="flex items-center space-x-2">
+                            <Checkbox
+                                id={skill}
+                                value={skill}
+                                checked={selectedSkills.includes(skill)}
+                                onCheckedChange={(checked) => {
+                                const newSkills = checked
+                                    ? [...selectedSkills, skill]
+                                    : selectedSkills.filter((s) => s !== skill);
+                                setValue('skills', newSkills, { shouldValidate: true });
+                                }}
+                            />
+                            <Label htmlFor={skill} className="font-normal">{skill}</Label>
+                            </div>
+                        ))}
+                        </div>
+                        <div className="flex items-center space-x-2 pt-4">
+                            <Input 
+                                placeholder="Other skill..."
+                                value={customSkill}
+                                onChange={(e) => setCustomSkill(e.target.value)}
+                            />
+                            <Button type="button" variant="outline" size="icon" onClick={handleAddCustomSkill}>
+                                <PlusCircle className="h-4 w-4" />
+                            </Button>
+                        </div>
+                        {errors.skills && (
+                        <p className="text-sm text-destructive">{errors.skills.message}</p>
+                        )}
+                    </div>
+                  )
+                )
+              )}
+
+              {currentStep === 4 && (
                 <div className="space-y-2">
                   <Label htmlFor="academicBackground">Academic Background</Label>
                   <Input
@@ -299,7 +444,7 @@ export function SurveyForm() {
                 </div>
               )}
               
-              {currentStep === 4 && (
+              {currentStep === 5 && (
                 <div className="space-y-2">
                   <Label htmlFor="motivation">What is your motivation to learn?</Label>
                   <Textarea
@@ -314,7 +459,7 @@ export function SurveyForm() {
                 </div>
               )}
               
-              {currentStep === 5 && (
+              {currentStep === 6 && (
                 <div className="space-y-2">
                   <Label>How much time can you commit per week?</Label>
                   <Select onValueChange={(v) => setValue('timeAvailability', v, { shouldValidate: true })} defaultValue={watch('timeAvailability')}>
@@ -334,7 +479,7 @@ export function SurveyForm() {
                 </div>
               )}
 
-              {currentStep === 6 && (
+              {currentStep === 7 && (
                 <div className="space-y-2">
                   <Label>Self-assessed Competency</Label>
                   <RadioGroup
@@ -377,13 +522,13 @@ export function SurveyForm() {
             type="button"
             variant="outline"
             onClick={prevStep}
-            disabled={currentStep === 0 || isFetchingSkills}
+            disabled={currentStep === 0 || isFetching}
           >
             <ChevronLeft className="mr-2 h-4 w-4" /> Previous
           </Button>
           {currentStep < steps.length - 1 ? (
-            <Button type="button" onClick={nextStep} disabled={isFetchingSkills}>
-              {isFetchingSkills && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            <Button type="button" onClick={nextStep} disabled={isFetching}>
+              {isFetching && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Next
             </Button>
           ) : (
