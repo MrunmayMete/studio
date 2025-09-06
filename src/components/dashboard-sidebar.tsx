@@ -10,17 +10,21 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { useAppContext } from '@/lib/hooks';
 
-
-const navItems = [
-  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/dashboard/community', label: 'Community', icon: Users },
-  { href: '/dashboard/admin', label: 'Content Admin', icon: BookOpen },
-  { href: '/dashboard/settings', label: 'Settings', icon: Settings },
-];
 
 export function DashboardSidebar() {
   const pathname = usePathname();
+  const { user } = useAppContext();
+
+  const navItems = [
+    { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, role: ['learner', 'admin'] },
+    { href: '/dashboard/community', label: 'Community', icon: Users, role: ['learner'] },
+    { href: '/dashboard/admin', label: 'Content Admin', icon: BookOpen, role: ['admin'] },
+    { href: '/dashboard/settings', label: 'Settings', icon: Settings, role: ['learner', 'admin'] },
+  ];
+
+  const filteredNavItems = navItems.filter(item => user?.role && item.role.includes(user.role));
 
   return (
     <aside className="hidden w-64 flex-col border-r bg-card p-4 sm:flex">
@@ -31,7 +35,7 @@ export function DashboardSidebar() {
 
       <nav className="flex-1 space-y-2">
         <TooltipProvider>
-            {navItems.map((item) => {
+            {filteredNavItems.map((item) => {
                  const isActive = pathname === item.href;
                  return (
                     <Tooltip key={item.href}>

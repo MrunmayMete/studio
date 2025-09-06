@@ -25,6 +25,15 @@ export function DashboardHeader() {
       router.push('/login');
   }
 
+  const navItems = [
+    { href: '/dashboard', label: 'Dashboard', icon: Home, role: ['learner', 'admin'] },
+    { href: '/dashboard/community', label: 'Community', icon: Users, role: ['learner'] },
+    { href: '/dashboard/admin', label: 'Content Admin', icon: BookOpen, role: ['admin'] },
+  ];
+
+  const filteredNavItems = navItems.filter(item => user?.role && item.role.includes(user.role));
+
+
   return (
     <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-card px-4 sm:px-6">
       <div className="flex items-center gap-4">
@@ -44,27 +53,16 @@ export function DashboardHeader() {
                   <BrainCircuit className="h-5 w-5 transition-all group-hover:scale-110" />
                   <span className="sr-only">SkillSurge</span>
                 </Link>
-                <Link
-                  href="/dashboard"
-                  className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground"
-                >
-                  <Home className="h-5 w-5" />
-                  Dashboard
-                </Link>
-                <Link
-                  href="/dashboard/community"
-                  className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground"
-                >
-                  <Users className="h-5 w-5" />
-                  Community
-                </Link>
-                 <Link
-                  href="/dashboard/admin"
-                  className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground"
-                >
-                  <BookOpen className="h-5 w-5" />
-                  Content Admin
-                </Link>
+                {filteredNavItems.map((item) => (
+                    <Link
+                        key={item.href}
+                        href={item.href}
+                        className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground"
+                    >
+                        <item.icon className="h-5 w-5" />
+                        {item.label}
+                    </Link>
+                ))}
               </nav>
             </SheetContent>
           </Sheet>

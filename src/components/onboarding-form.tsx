@@ -12,7 +12,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
-import { BrainCircuit, Target, Palette, Clock, ChevronLeft, Loader2 } from 'lucide-react';
+import { Book, BrainCircuit, ChevronLeft, Clock, GraduationCap, Loader2, Palette, Sparkles, Target } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAppContext } from '@/lib/hooks';
 import { useRouter } from 'next/navigation';
@@ -20,8 +20,11 @@ import { useToast } from '@/hooks/use-toast';
 import { initialContentSelection, InitialContentSelectionInput } from '@/ai/flows/initial-content-selection-prompt';
 
 const onboardingSchema = z.object({
+  academicBackground: z.string().min(3, { message: 'Please enter your academic background.' }),
+  latestQualification: z.string().min(3, { message: 'Please enter your latest qualification.' }),
   vocationalDomain: z.string().min(3, { message: 'Please enter your vocational domain.' }),
   goals: z.string().min(10, { message: 'Please describe your goals in more detail.' }),
+  motivation: z.string().min(10, { message: 'Please describe your motivation.' }),
   learningStyle: z.enum(['visual', 'auditory', 'kinesthetic'], { required_error: 'Please select a learning style.' }),
   timeAvailability: z.string().nonempty({ message: 'Please select your time availability.' }),
 });
@@ -29,10 +32,13 @@ const onboardingSchema = z.object({
 type OnboardingFormValues = z.infer<typeof onboardingSchema>;
 
 const steps = [
-  { id: 'step1', title: 'Your Field', description: 'What is your vocational domain?', icon: <BrainCircuit className="h-6 w-6" /> },
-  { id: 'step2', title: 'Your Goals', description: 'What do you want to achieve?', icon: <Target className="h-6 w-6" /> },
-  { id: 'step3', title: 'Learning Style', description: 'How do you prefer to learn?', icon: <Palette className="h-6 w-6" /> },
-  { id: 'step4', title: 'Availability', description: 'How much time can you commit?', icon: <Clock className="h-6 w-6" /> },
+  { id: 'step1', title: 'Academic Background', description: "What's your educational history?", icon: <Book className="h-6 w-6" /> },
+  { id: 'step2', title: 'Highest Qualification', description: 'What is your most recent qualification?', icon: <GraduationCap className="h-6 w-6" /> },
+  { id: 'step3', title: 'Your Field', description: 'What is your vocational domain?', icon: <BrainCircuit className="h-6 w-6" /> },
+  { id: 'step4', title: 'Your Goals', description: 'What do you want to achieve?', icon: <Target className="h-6 w-6" /> },
+  { id: 'step5', title: 'Your Motivation', description: 'What drives you to learn?', icon: <Sparkles className="h-6 w-6" /> },
+  { id: 'step6', title: 'Learning Style', description: 'How do you prefer to learn?', icon: <Palette className="h-6 w-6" /> },
+  { id: 'step7', title: 'Availability', description: 'How much time can you commit?', icon: <Clock className="h-6 w-6" /> },
 ];
 
 export function OnboardingForm() {
@@ -76,7 +82,16 @@ export function OnboardingForm() {
   };
 
   const nextStep = async () => {
-    const fields: (keyof OnboardingFormValues)[] = [['vocationalDomain'], ['goals'], ['learningStyle'], ['timeAvailability']][currentStep];
+    const fieldsPerStep: (keyof OnboardingFormValues)[][] = [
+        ['academicBackground'], 
+        ['latestQualification'], 
+        ['vocationalDomain'], 
+        ['goals'], 
+        ['motivation'],
+        ['learningStyle'], 
+        ['timeAvailability']
+    ];
+    const fields = fieldsPerStep[currentStep];
     const isValid = await trigger(fields);
     if (isValid) {
       setCurrentStep(prev => prev + 1);
@@ -109,19 +124,40 @@ export function OnboardingForm() {
             >
               {currentStep === 0 && (
                 <div className="space-y-2">
-                  <Label htmlFor="vocationalDomain">Vocational Domain</Label>
-                  <Input id="vocationalDomain" placeholder="e.g., Software Engineering, Marketing" {...register('vocationalDomain')} />
+                  <Label htmlFor="academicBackground">Academic Background</Label>
+                  <Input id="academicBackground" placeholder="e.g., Computer Science, Business Administration" {...register('academicBackground')} />
+                  {errors.academicBackground && <p className="text-sm text-destructive">{errors.academicBackground.message}</p>}
+                </div>
+              )}
+               {currentStep === 1 && (
+                <div className="space-y-2">
+                  <Label htmlFor="latestQualification">Latest Qualification</Label>
+                  <Input id="latestQualification" placeholder="e.g., Bachelor's Degree, High School Diploma" {...register('latestQualification')} />
+                  {errors.latestQualification && <p className="text-sm text-destructive">{errors.latestQualification.message}</p>}
+                </div>
+              )}
+              {currentStep === 2 && (
+                <div className="space-y-2">
+                  <Label htmlFor="vocationalDomain">Interested Vocational Domain</Label>
+                  <Input id="vocationalDomain" placeholder="e.g., Software Engineering, Digital Marketing" {...register('vocationalDomain')} />
                   {errors.vocationalDomain && <p className="text-sm text-destructive">{errors.vocationalDomain.message}</p>}
                 </div>
               )}
-              {currentStep === 1 && (
+              {currentStep === 3 && (
                 <div className="space-y-2">
                   <Label htmlFor="goals">Learning Goals</Label>
                   <Textarea id="goals" placeholder="e.g., Learn React for building web apps, Improve SEO skills..." {...register('goals')} />
                   {errors.goals && <p className="text-sm text-destructive">{errors.goals.message}</p>}
                 </div>
               )}
-              {currentStep === 2 && (
+              {currentStep === 4 && (
+                <div className="space-y-2">
+                  <Label htmlFor="motivation">Motive to use the app</Label>
+                  <Textarea id="motivation" placeholder="e.g., Career change, Skill development for current job, Hobby..." {...register('motivation')} />
+                  {errors.motivation && <p className="text-sm text-destructive">{errors.motivation.message}</p>}
+                </div>
+              )}
+              {currentStep === 5 && (
                 <div className="space-y-2">
                   <Label>Preferred Learning Style</Label>
                   <RadioGroup
@@ -144,7 +180,7 @@ export function OnboardingForm() {
                   {errors.learningStyle && <p className="text-sm text-destructive">{errors.learningStyle.message}</p>}
                 </div>
               )}
-              {currentStep === 3 && (
+              {currentStep === 6 && (
                 <div className="space-y-2">
                   <Label>Time Availability</Label>
                   <Select onValueChange={(value) => setValue('timeAvailability', value, { shouldValidate: true })} defaultValue={watch('timeAvailability')}>

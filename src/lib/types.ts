@@ -2,6 +2,9 @@ export interface User {
   name: string;
   email: string;
   avatar?: string;
+  role: 'learner' | 'admin';
+  age?: number;
+  jobProfile?: string;
 }
 
 export interface OnboardingData {
@@ -9,6 +12,9 @@ export interface OnboardingData {
   goals: string;
   learningStyle: string;
   timeAvailability: string;
+  academicBackground: string;
+  latestQualification: string;
+  motivation: string;
 }
 
 export interface Content {

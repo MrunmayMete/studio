@@ -4,27 +4,31 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useAppContext } from '@/lib/hooks';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FormEvent, useState } from 'react';
 import { BrainCircuit } from 'lucide-react';
+import type { User } from '@/lib/types';
 
 export default function LoginPage() {
   const { login } = useAppContext();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('password');
+  const [role, setRole] = useState<User['role']>('learner');
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     
-    // Mock login
-    login({ name: email.split('@')[0], email });
+    login({ name: email.split('@')[0], email, role });
     
-    // In a real app, you'd check if user has completed onboarding
-    // For this prototype, new signups always go to onboarding.
-    // Let's assume a "new" user needs onboarding.
+    if (role === 'admin') {
+      router.push('/dashboard/admin');
+      return;
+    }
+    
     const isNewUser = !sessionStorage.getItem('skill-surge-onboarding');
     if (isNewUser) {
       router.push('/onboarding');
@@ -46,6 +50,19 @@ export default function LoginPage() {
         </CardHeader>
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-4">
+             <div className="space-y-2">
+                <Label>I am a...</Label>
+                <RadioGroup defaultValue="learner" name="role" className="grid grid-cols-2 gap-4" onValueChange={(value: User['role']) => setRole(value)}>
+                    <div>
+                        <RadioGroupItem value="learner" id="learner" className="peer sr-only" />
+                        <Label htmlFor="learner" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">Learner</Label>
+                    </div>
+                     <div>
+                        <RadioGroupItem value="admin" id="admin" className="peer sr-only" />
+                        <Label htmlFor="admin" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">Admin</Label>
+                    </div>
+                </RadioGroup>
+            </div>
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input id="email" name="email" type="email" placeholder="learner@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
