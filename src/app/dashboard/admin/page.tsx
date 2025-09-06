@@ -21,7 +21,7 @@ export default function AdminPage() {
         const form = event.currentTarget;
         const formData = new FormData(form);
 
-        const newContent = {
+        const newContent: Omit<Content, 'id'> = {
             title: formData.get('title') as string,
             description: formData.get('description') as string,
             type: formData.get('type') as Content['type'],

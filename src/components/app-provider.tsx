@@ -40,13 +40,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
           setUser({ ...userData, id: firebaseUser.uid });
           if(userData.onboardingData) {
             setOnboardingData(userData.onboardingData);
+          } else {
+            setOnboardingData(null);
           }
           if (userData.completedContent) {
             setCompletedContent(userData.completedContent);
+          } else {
+            setCompletedContent([]);
           }
         } else {
-            // Handle case where user exists in Auth but not Firestore
-            // This can happen if Firestore doc creation fails after signup
+            console.warn("User exists in Auth but not in Firestore. This may happen during signup before the user doc is created.");
             setUser(null);
         }
       } else {

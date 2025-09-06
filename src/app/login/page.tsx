@@ -17,7 +17,7 @@ import { doc, getDoc } from 'firebase/firestore';
 
 
 export default function LoginPage() {
-  const { user, loading } = useAppContext();
+  const { user, loading, onboardingData } = useAppContext();
   const router = useRouter();
   const { toast } = useToast();
   const [email, setEmail] = useState('');
@@ -25,34 +25,22 @@ export default function LoginPage() {
 
   useEffect(() => {
       if (!loading && user) {
-          const targetPath = user.role === 'admin' ? '/dashboard/admin' : '/dashboard';
-          router.push(targetPath);
+          if (user.role === 'admin') {
+              router.push('/dashboard/admin');
+          } else if (user.role === 'learner' && !onboardingData) {
+              router.push('/onboarding');
+          } else {
+              router.push('/dashboard');
+          }
       }
-  }, [user, loading, router]);
+  }, [user, loading, onboardingData, router]);
 
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
-      const userDocRef = doc(db, 'users', userCredential.user.uid);
-      const userDoc = await getDoc(userDocRef);
-
-      if (userDoc.exists()) {
-        const userData = userDoc.data() as User;
-        
-        const isNewUser = !userData.onboardingData;
-        if (userData.role === 'learner' && isNewUser) {
-            router.push('/onboarding');
-        } else if (userData.role === 'admin') {
-            router.push('/dashboard/admin');
-        } else {
-            router.push('/dashboard');
-        }
-      } else {
-          throw new Error("User data not found in Firestore.");
-      }
-
+      await signInWithEmailAndPassword(auth, email, password);
+      // Let the AppProvider's onAuthStateChanged handle the redirect
     } catch (error: any) {
       toast({
         variant: 'destructive',

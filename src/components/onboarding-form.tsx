@@ -108,17 +108,15 @@ export function OnboardingForm() {
     const isValid = fields.length > 0 ? await trigger(fields) : true;
     
     if (isValid) {
-      // If moving from the goals step, fetch skills
-      if (steps[currentStep].id === 'step4') {
+      if (currentStep === 3) { // After 'Your Goals' step
         setIsFetchingSkills(true);
         try {
             const goals = getValues('goals');
             const result = await identifySkills({ goal: goals });
             setIdentifiedSkills(result.skills);
-            // Initialize skill levels
             const initialSkillLevels: Record<string, number> = {};
             result.skills.forEach(skill => {
-                initialSkillLevels[skill] = 3; // Default to 'Intermediate'
+                initialSkillLevels[skill] = 3;
             });
             setValue('skillLevels', initialSkillLevels);
         } catch (error) {
@@ -126,14 +124,22 @@ export function OnboardingForm() {
             toast({
                 variant: 'destructive',
                 title: 'Could not fetch skills',
-                description: 'There was an error identifying skills for your goal. Please try again.'
+                description: 'There was an error identifying skills for your goal. Using default skills.'
             });
+            const defaultSkills = ["Problem Solving", "Teamwork", "Communication", "Adaptability", "Creativity"];
+            setIdentifiedSkills(defaultSkills);
+             const initialSkillLevels: Record<string, number> = {};
+            defaultSkills.forEach(skill => {
+                initialSkillLevels[skill] = 3;
+            });
+            setValue('skillLevels', initialSkillLevels);
+        } finally {
             setIsFetchingSkills(false);
-            return; // Prevent moving to the next step
         }
-        setIsFetchingSkills(false);
       }
-      setCurrentStep(prev => prev + 1);
+      if (currentStep < steps.length -1) {
+          setCurrentStep(prev => prev + 1);
+      }
     }
   };
 
