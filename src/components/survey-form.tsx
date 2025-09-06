@@ -29,6 +29,7 @@ import {
   Loader2,
   ListTodo,
   Briefcase,
+  PlusCircle,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAppContext } from '@/lib/hooks';
@@ -74,6 +75,7 @@ export function SurveyForm() {
   const [currentStep, setCurrentStep] = useState(0);
   const [isFetchingSkills, setIsFetchingSkills] = useState(false);
   const [identifiedSkills, setIdentifiedSkills] = useState<string[]>([]);
+  const [customSkill, setCustomSkill] = useState("");
   const { saveSurveyData } = useAppContext();
   const router = useRouter();
   const { toast } = useToast();
@@ -94,6 +96,17 @@ export function SurveyForm() {
   });
 
   const professionalStatus = watch('professionalStatus');
+  const selectedSkills = watch('skills') || [];
+
+  const handleAddCustomSkill = () => {
+    if (customSkill.trim() && !identifiedSkills.includes(customSkill.trim()) && !selectedSkills.includes(customSkill.trim())) {
+      const newSkill = customSkill.trim();
+      setIdentifiedSkills(prev => [...prev, newSkill]);
+      const currentSkills = getValues('skills') || [];
+      setValue('skills', [...currentSkills, newSkill], { shouldValidate: true });
+      setCustomSkill("");
+    }
+  };
 
   const processSubmit: SubmitHandler<SurveyFormValues> = (data) => {
     const finalData: SurveyData = {
@@ -232,26 +245,38 @@ export function SurveyForm() {
                     <p className="mt-4 text-muted-foreground">Identifying key skills for your goal...</p>
                   </div>
                 ) : (
-                  <div className="space-y-2">
-                    <Label>Select the skills most relevant to you</Label>
-                    <CardDescription>We've identified these skills based on your goal. Choose the ones you want to focus on.</CardDescription>
+                  <div className="space-y-4">
+                    <div>
+                        <Label>Select the skills most relevant to you</Label>
+                        <CardDescription>We've identified these skills based on your goal. Choose the ones you want to focus on, or add your own.</CardDescription>
+                    </div>
                     <div className="grid grid-cols-2 gap-4 pt-4">
                       {identifiedSkills.map((skill) => (
                         <div key={skill} className="flex items-center space-x-2">
                           <Checkbox
                             id={skill}
                             value={skill}
+                            checked={selectedSkills.includes(skill)}
                             onCheckedChange={(checked) => {
-                              const currentSkills = getValues('skills') || [];
                               const newSkills = checked
-                                ? [...currentSkills, skill]
-                                : currentSkills.filter((s) => s !== skill);
+                                ? [...selectedSkills, skill]
+                                : selectedSkills.filter((s) => s !== skill);
                               setValue('skills', newSkills, { shouldValidate: true });
                             }}
                           />
                           <Label htmlFor={skill} className="font-normal">{skill}</Label>
                         </div>
                       ))}
+                    </div>
+                    <div className="flex items-center space-x-2 pt-4">
+                        <Input 
+                            placeholder="Other skill..."
+                            value={customSkill}
+                            onChange={(e) => setCustomSkill(e.target.value)}
+                        />
+                        <Button type="button" variant="outline" size="icon" onClick={handleAddCustomSkill}>
+                            <PlusCircle className="h-4 w-4" />
+                        </Button>
                     </div>
                      {errors.skills && (
                       <p className="text-sm text-destructive">{errors.skills.message}</p>
