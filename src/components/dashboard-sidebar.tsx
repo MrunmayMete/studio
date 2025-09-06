@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BrainCircuit, MessageSquare, LayoutDashboard, Settings } from 'lucide-react';
+import { BrainCircuit, MessageSquare, LayoutDashboard, Settings, BarChart3 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Tooltip,
@@ -17,6 +17,7 @@ export function DashboardSidebar() {
 
   const navItems = [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { href: '/dashboard/my-progress', label: 'My Progress', icon: BarChart3 },
     { href: '/forum', label: 'Forum', icon: MessageSquare },
     { href: '/settings', label: 'Settings', icon: Settings },
   ];
@@ -31,7 +32,7 @@ export function DashboardSidebar() {
       <nav className="flex-1 space-y-2">
         <TooltipProvider>
             {navItems.map((item) => {
-                 const isActive = pathname === item.href;
+                 const isActive = pathname.startsWith(item.href) && (item.href !== '/dashboard' || pathname === '/dashboard');
                  return (
                     <Tooltip key={item.href}>
                         <TooltipTrigger asChild>

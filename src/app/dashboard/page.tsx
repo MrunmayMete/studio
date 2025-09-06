@@ -5,39 +5,59 @@ import { Progress } from '@/components/ui/progress';
 import { useAppContext } from '@/lib/hooks';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { BadgeCheck, Clock, Loader2, Star } from 'lucide-react';
+import { BadgeCheck, Clock, Loader2, Star, CheckCircle, Milestone } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { SummarizeWeakTopicsOutput } from '@/ai/flows/summarize-weak-topics-flow';
 import { summarizeWeakTopics } from '@/ai/flows/summarize-weak-topics-flow';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import type { GenerateLearningPathOutput } from '@/ai/flows/generate-learning-path-flow';
+import { generateLearningPath } from '@/ai/flows/generate-learning-path-flow';
 
 export default function DashboardPage() {
   const { user, surveyData, assessmentResult } = useAppContext();
   const [summaries, setSummaries] = useState<SummarizeWeakTopicsOutput | null>(null);
+  const [learningPath, setLearningPath] = useState<GenerateLearningPathOutput | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingPath, setIsLoadingPath] = useState(true);
 
   useEffect(() => {
-    const fetchSummaries = async () => {
+    const fetchData = async () => {
       setIsLoading(true);
+      setIsLoadingPath(true);
       setSummaries(null);
+      setLearningPath(null);
 
-      if (assessmentResult?.weakTopics && assessmentResult.weakTopics.length > 0) {
+      if (surveyData?.goals) {
+        // Fetch learning path
         try {
-          const result = await summarizeWeakTopics({ 
-            weakTopics: assessmentResult.weakTopics,
-          });
-          setSummaries(result);
+          const pathResult = await generateLearningPath({ goal: surveyData.goals });
+          setLearningPath(pathResult);
         } catch (error) {
-          console.error("Failed to fetch summaries:", error);
+          console.error("Failed to fetch learning path:", error);
+        } finally {
+          setIsLoadingPath(false);
+        }
+        
+        // Fetch summaries for weak topics
+        if (assessmentResult?.weakTopics && assessmentResult.weakTopics.length > 0) {
+          try {
+            const result = await summarizeWeakTopics({ 
+              weakTopics: assessmentResult.weakTopics,
+            });
+            setSummaries(result);
+          } catch (error) {
+            console.error("Failed to fetch summaries:", error);
+          }
         }
       }
       setIsLoading(false);
     };
 
     if (surveyData) {
-      fetchSummaries();
+      fetchData();
     } else {
       setIsLoading(false);
+      setIsLoadingPath(false);
     }
   }, [assessmentResult, surveyData]);
 
@@ -81,6 +101,38 @@ export default function DashboardPage() {
             <p className="text-xs text-muted-foreground">3 badges earned</p>
           </CardContent>
         </Card>
+      </div>
+      
+      <div>
+        <h3 className="text-2xl font-bold mb-4">Your Learning Path</h3>
+         {isLoadingPath ? (
+           <div className="flex items-center justify-center p-8">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+           </div>
+        ) : learningPath && learningPath.path.length > 0 ? (
+          <Card>
+             <CardContent className="p-6">
+                <ul className="space-y-4">
+                  {learningPath.path.map((step, index) => (
+                    <li key={index} className="flex items-start gap-4">
+                      <div className="flex flex-col items-center">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                          {index + 1}
+                        </div>
+                        {index < learningPath.path.length - 1 && <div className="h-12 w-px bg-border" />}
+                      </div>
+                      <div className="pt-1">
+                        <p className="font-semibold">{step.step}</p>
+                        <p className="text-sm text-muted-foreground">{step.description}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+             </CardContent>
+          </Card>
+        ) : (
+          <p>Your learning path is being generated. Please complete the survey.</p>
+        )}
       </div>
 
       <div>

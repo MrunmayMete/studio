@@ -12,7 +12,7 @@ import {
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Bell, BrainCircuit, Home, Menu, Users, MessageSquare } from 'lucide-react';
+import { Bell, BrainCircuit, Home, Menu, Users, MessageSquare, BarChart3 } from 'lucide-react';
 import { useAppContext } from '@/lib/hooks';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -28,6 +28,7 @@ export function DashboardHeader() {
 
   const navItems = [
     { href: '/dashboard', label: 'Dashboard', icon: Home },
+    { href: '/dashboard/my-progress', label: 'My Progress', icon: BarChart3 },
     { href: '/forum', label: 'Forum', icon: MessageSquare },
   ];
 
