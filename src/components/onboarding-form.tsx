@@ -12,12 +12,14 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
-import { Book, BrainCircuit, ChevronLeft, Clock, GraduationCap, Loader2, Palette, Sparkles, Target } from 'lucide-react';
+import { Book, BrainCircuit, ChevronLeft, Clock, GraduationCap, Loader2, Palette, Sparkles, Target, Star } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAppContext } from '@/lib/hooks';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { initialContentSelection, InitialContentSelectionInput } from '@/ai/flows/initial-content-selection-prompt';
+import { identifySkills } from '@/ai/flows/skill-identification-flow';
+import { Slider } from './ui/slider';
 
 const onboardingSchema = z.object({
   academicBackground: z.string().min(3, { message: 'Please enter your academic background.' }),
@@ -27,6 +29,7 @@ const onboardingSchema = z.object({
   motivation: z.string().min(10, { message: 'Please describe your motivation.' }),
   learningStyle: z.enum(['visual', 'auditory', 'kinesthetic'], { required_error: 'Please select a learning style.' }),
   timeAvailability: z.string().nonempty({ message: 'Please select your time availability.' }),
+  skillLevels: z.record(z.number()).optional(),
 });
 
 type OnboardingFormValues = z.infer<typeof onboardingSchema>;
@@ -36,20 +39,26 @@ const steps = [
   { id: 'step2', title: 'Highest Qualification', description: 'What is your most recent qualification?', icon: <GraduationCap className="h-6 w-6" /> },
   { id: 'step3', title: 'Your Field', description: 'What is your vocational domain?', icon: <BrainCircuit className="h-6 w-6" /> },
   { id: 'step4', title: 'Your Goals', description: 'What do you want to achieve?', icon: <Target className="h-6 w-6" /> },
-  { id: 'step5', title: 'Your Motivation', description: 'What drives you to learn?', icon: <Sparkles className="h-6 w-6" /> },
-  { id: 'step6', title: 'Learning Style', description: 'How do you prefer to learn?', icon: <Palette className="h-6 w-6" /> },
-  { id: 'step7', title: 'Availability', description: 'How much time can you commit?', icon: <Clock className="h-6 w-6" /> },
+  { id: 'step5', title: 'Skill Assessment', description: 'Rate your proficiency in these key areas.', icon: <Star className="h-6 w-6" /> },
+  { id: 'step6', title: 'Your Motivation', description: 'What drives you to learn?', icon: <Sparkles className="h-6 w-6" /> },
+  { id: 'step7', title: 'Learning Style', description: 'How do you prefer to learn?', icon: <Palette className="h-6 w-6" /> },
+  { id: 'step8', title: 'Availability', description: 'How much time can you commit?', icon: <Clock className="h-6 w-6" /> },
 ];
 
 export function OnboardingForm() {
   const [currentStep, setCurrentStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isFetchingSkills, setIsFetchingSkills] = useState(false);
+  const [identifiedSkills, setIdentifiedSkills] = useState<string[]>([]);
   const { saveOnboardingData, setRecommendedContent } = useAppContext();
   const router = useRouter();
   const { toast } = useToast();
 
-  const { register, handleSubmit, trigger, watch, setValue, formState: { errors } } = useForm<OnboardingFormValues>({
+  const { register, handleSubmit, trigger, watch, setValue, getValues, formState: { errors } } = useForm<OnboardingFormValues>({
     resolver: zodResolver(onboardingSchema),
+    defaultValues: {
+      skillLevels: {},
+    }
   });
 
   const processSubmit: SubmitHandler<OnboardingFormValues> = async (data) => {
@@ -87,18 +96,48 @@ export function OnboardingForm() {
         ['latestQualification'], 
         ['vocationalDomain'], 
         ['goals'], 
+        [], // Skill assessment step has no direct validation field in the same way
         ['motivation'],
         ['learningStyle'], 
         ['timeAvailability']
     ];
     const fields = fieldsPerStep[currentStep];
-    const isValid = await trigger(fields);
+    const isValid = fields.length > 0 ? await trigger(fields) : true;
+    
     if (isValid) {
+      // If moving from the goals step, fetch skills
+      if (steps[currentStep].id === 'step4') {
+        setIsFetchingSkills(true);
+        try {
+            const goals = getValues('goals');
+            const result = await identifySkills({ goal: goals });
+            setIdentifiedSkills(result.skills);
+            // Initialize skill levels
+            const initialSkillLevels: Record<string, number> = {};
+            result.skills.forEach(skill => {
+                initialSkillLevels[skill] = 3; // Default to 'Intermediate'
+            });
+            setValue('skillLevels', initialSkillLevels);
+        } catch (error) {
+            console.error("Failed to fetch skills", error);
+            toast({
+                variant: 'destructive',
+                title: 'Could not fetch skills',
+                description: 'There was an error identifying skills for your goal. Please try again.'
+            });
+            setIsFetchingSkills(false);
+            return; // Prevent moving to the next step
+        }
+        setIsFetchingSkills(false);
+      }
       setCurrentStep(prev => prev + 1);
     }
   };
+
   const prevStep = () => setCurrentStep(prev => prev - 1);
   const progress = ((currentStep + 1) / steps.length) * 100;
+  
+  const skillLevels = watch('skillLevels') || {};
 
   return (
     <Card className="w-full max-w-2xl shadow-2xl">
@@ -113,7 +152,7 @@ export function OnboardingForm() {
         </div>
       </CardHeader>
       <form onSubmit={handleSubmit(processSubmit)}>
-        <CardContent className="min-h-[250px]">
+        <CardContent className="min-h-[300px]">
           <AnimatePresence mode="wait">
             <motion.div
               key={currentStep}
@@ -151,13 +190,44 @@ export function OnboardingForm() {
                 </div>
               )}
               {currentStep === 4 && (
+                isFetchingSkills ? (
+                    <div className="flex flex-col items-center justify-center h-full">
+                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                        <p className="mt-4 text-muted-foreground">Identifying key skills for your goal...</p>
+                    </div>
+                ) : (
+                    <div className="space-y-6">
+                        {identifiedSkills.map(skill => (
+                            <div key={skill} className="space-y-2">
+                                <div className="flex justify-between items-center">
+                                    <Label>{skill}</Label>
+                                    <span className="text-sm font-medium text-primary">
+                                        {['', 'Novice', 'Beginner', 'Intermediate', 'Advanced', 'Expert'][skillLevels[skill] || 0]}
+                                    </span>
+                                </div>
+                                <Slider
+                                    min={1}
+                                    max={5}
+                                    step={1}
+                                    value={[skillLevels[skill] || 3]}
+                                    onValueChange={(value) => {
+                                        const newSkillLevels = { ...skillLevels, [skill]: value[0] };
+                                        setValue('skillLevels', newSkillLevels, { shouldValidate: true });
+                                    }}
+                                />
+                            </div>
+                        ))}
+                    </div>
+                )
+              )}
+              {currentStep === 5 && (
                 <div className="space-y-2">
                   <Label htmlFor="motivation">Motive to use the app</Label>
                   <Textarea id="motivation" placeholder="e.g., Career change, Skill development for current job, Hobby..." {...register('motivation')} />
                   {errors.motivation && <p className="text-sm text-destructive">{errors.motivation.message}</p>}
                 </div>
               )}
-              {currentStep === 5 && (
+              {currentStep === 6 && (
                 <div className="space-y-2">
                   <Label>Preferred Learning Style</Label>
                   <RadioGroup
@@ -180,7 +250,7 @@ export function OnboardingForm() {
                   {errors.learningStyle && <p className="text-sm text-destructive">{errors.learningStyle.message}</p>}
                 </div>
               )}
-              {currentStep === 6 && (
+              {currentStep === 7 && (
                 <div className="space-y-2">
                   <Label>Time Availability</Label>
                   <Select onValueChange={(value) => setValue('timeAvailability', value, { shouldValidate: true })} defaultValue={watch('timeAvailability')}>
@@ -201,11 +271,12 @@ export function OnboardingForm() {
           </AnimatePresence>
         </CardContent>
         <CardFooter className="flex justify-between">
-          <Button type="button" variant="outline" onClick={prevStep} disabled={currentStep === 0}>
+          <Button type="button" variant="outline" onClick={prevStep} disabled={currentStep === 0 || isFetchingSkills}>
             <ChevronLeft className="mr-2 h-4 w-4" /> Previous
           </Button>
           {currentStep < steps.length - 1 ? (
-            <Button type="button" onClick={nextStep}>
+            <Button type="button" onClick={nextStep} disabled={isFetchingSkills}>
+              {isFetchingSkills ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
               Next
             </Button>
           ) : (

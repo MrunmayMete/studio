@@ -15,6 +15,7 @@ export interface OnboardingData {
   academicBackground: string;
   latestQualification: string;
   motivation: string;
+  skillLevels?: Record<string, number>;
 }
 
 export interface Content {
