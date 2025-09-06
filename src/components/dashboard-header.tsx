@@ -12,7 +12,7 @@ import {
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Bell, BrainCircuit, Home, Menu, Users, MessageSquare, BarChart3 } from 'lucide-react';
+import { Bell, BrainCircuit, GraduationCap, Menu, Users, BarChart3 } from 'lucide-react';
 import { useAppContext } from '@/lib/hooks';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -27,7 +27,7 @@ export function DashboardHeader() {
   }
 
   const navItems = [
-    { href: '/dashboard', label: 'Dashboard', icon: Home },
+    { href: '/dashboard/my-learning', label: 'My Learning', icon: GraduationCap },
     { href: '/dashboard/my-progress', label: 'My Progress', icon: BarChart3 },
     { href: '/dashboard/community', label: 'Community', icon: Users },
   ];
@@ -45,7 +45,7 @@ export function DashboardHeader() {
             <SheetContent side="left" className="sm:max-w-xs">
               <nav className="grid gap-6 text-lg font-medium">
                 <Link
-                  href="/dashboard"
+                  href="/dashboard/my-learning"
                   className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:text-base"
                 >
                   <BrainCircuit className="h-5 w-5 transition-all group-hover:scale-110" />
@@ -64,7 +64,7 @@ export function DashboardHeader() {
               </nav>
             </SheetContent>
           </Sheet>
-          <h1 className="text-xl font-semibold hidden md:block">Dashboard</h1>
+          <h1 className="text-xl font-semibold hidden md:block">My Learning</h1>
       </div>
       
       <div className="flex items-center gap-4">
