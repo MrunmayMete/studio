@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -99,7 +100,7 @@ export function SurveyForm() {
       title: 'Survey Complete!',
       description: 'Next, a quick assessment to finalize your plan.',
     });
-    router.push('/dashboard');
+    router.push('/assessment');
   };
 
   const nextStep = async () => {
@@ -159,7 +160,7 @@ export function SurveyForm() {
                            const status = v as any;
                            setValue('professionalStatus', status, { shouldValidate: true });
                            if (status !== 'Other') {
-                               setValue('otherProfessionalStatus', '');
+                               setValue('otherProfessionalStatus', undefined);
                            }
                         }}
                         defaultValue={watch('professionalStatus')}

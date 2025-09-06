@@ -74,7 +74,7 @@ export default function AssessmentPage() {
           title: 'Failed to generate assessment',
           description: 'Please try again later.',
         });
-        router.push('/dashboard');
+        router.push('/dashboard/my-learning');
       } finally {
         setIsLoading(false);
       }
@@ -123,7 +123,7 @@ export default function AssessmentPage() {
   };
   
   const handleProceed = () => {
-      router.push('/dashboard');
+      router.push('/dashboard/my-learning');
   }
 
   if (!user || !surveyData) {
@@ -231,7 +231,10 @@ export default function AssessmentPage() {
       }
       if (showAnswers) {
           return (
-              <Button className="w-full" onClick={() => setShowAnswers(false)}>Back to Results</Button>
+            <div className="w-full flex flex-col sm:flex-row gap-2">
+                <Button className="w-full" onClick={handleProceed}>Go to Your Dashboard</Button>
+                <Button variant="outline" className="w-full" onClick={() => setShowAnswers(false)}>Back to Results</Button>
+            </div>
           )
       }
       return (

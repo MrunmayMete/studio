@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -37,7 +38,7 @@ export default function LoginPage() {
         password: password, // In a real app, never handle passwords this way
       };
       login(garbageUser);
-      router.push('/dashboard');
+      router.push('/survey');
     } else {
       setError('Please provide an email and password.');
     }
