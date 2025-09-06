@@ -100,7 +100,7 @@ export function SurveyForm() {
       title: 'Survey Complete!',
       description: 'Next, a quick assessment to finalize your plan.',
     });
-    router.push('/dashboard');
+    router.push('/assessment');
   };
 
   const nextStep = async () => {
