@@ -88,7 +88,6 @@ export default function AssessmentPage() {
   };
 
   const handleSubmit = () => {
-    if (questions.length === 0) return;
     let correctAnswers = 0;
     const incorrectTopics: string[] = [];
     questions.forEach((q) => {
